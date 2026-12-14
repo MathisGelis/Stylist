@@ -8,3 +8,5 @@ next-env.d.ts
 *.tsbuildinfo
 test-results
 playwright-report
+scripts/ai-eval/dataset/*
+!scripts/ai-eval/dataset/README.md
