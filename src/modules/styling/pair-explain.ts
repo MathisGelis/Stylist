@@ -15,7 +15,7 @@ function side(v: PairView, s: unknown): string {
 }
 
 const T: Record<PairReasonCode, (p: Record<string, string | number>, v: PairView) => string> = {
-  SHARED_BASE: (p) => `Vous partagez une base ${p.color}.`,
+  SHARED_BASE: (p) => `Vous partagez une base de ${p.color}.`,
   ECHO: (p, v) => `Le ${p.c1} ${side(v, p.s1)} fait écho au ${p.c2} ${side(v, p.s2)}.`,
   PAIR_NEUTRAL: () => "Deux palettes sobres : l'ensemble reste harmonieux.",
   CLASH: (p, v) => `Le ${p.c1} ${side(v, p.s1)} et le ${p.c2} ${side(v, p.s2)} se concurrencent un peu.`,
@@ -52,7 +52,7 @@ export function explainPair(reasons: PairReason[], v: PairView): string {
 /** Titre du duo : base commune, écho, ou simplement les deux prénoms. */
 export function pairTitle(reasons: PairReason[], v: PairView): string {
   const base = reasons.find((r) => r.code === "SHARED_BASE");
-  if (base) return `Une base ${base.params.color}`;
+  if (base) return `Une base de ${base.params.color}`;
   const echo = reasons.find((r) => r.code === "ECHO");
   if (echo) return `Écho de ${echo.params.c1}`;
   return `${v.nameA} & ${v.nameB}`;

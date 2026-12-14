@@ -1,6 +1,6 @@
 import type { Occasion, Slot } from "@/modules/garments/constants";
 
-export const ENGINE_VERSION = "engine.v2";
+export const ENGINE_VERSION = "engine.v3";
 
 /** Plage de formalité (1-5) attendue pour chaque occasion. */
 export const OCCASION_RULES: Record<Occasion, { formality: [number, number]; hint: string }> = {

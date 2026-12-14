@@ -109,7 +109,7 @@ export async function recordInspiration(db: Db, actorId: string, inspirationId: 
 }
 
 // ───────────────────────────── Lecture ─────────────────────────────
-export type Pinned = { ignored?: string[]; dismissedSuggestions?: string[] };
+export type Pinned = { ignored?: string[]; dismissedSuggestions?: string[]; usageOff?: boolean };
 
 export async function getPinned(db: Db, userId: string): Promise<Pinned> {
   const p = await db.styleProfile.findUnique({ where: { userId }, select: { pinned: true } });

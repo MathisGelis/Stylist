@@ -33,3 +33,11 @@ export async function restoreLearnedAction(id: string) {
   await setPinned(db(), actor.id, { ignored: (pinned.ignored ?? []).filter((x) => x !== z.string().parse(id)) });
   revalidatePath("/discover/style");
 }
+
+/** Active ou désactive l'ajustement des suggestions selon l'usage (désactiver revient aux poids de base). */
+export async function setUsageAdaptationAction(enabled: boolean) {
+  const actor = await requireActor();
+  await setPinned(db(), actor.id, { usageOff: !z.boolean().parse(enabled) });
+  revalidatePath("/discover/style");
+  revalidatePath("/");
+}

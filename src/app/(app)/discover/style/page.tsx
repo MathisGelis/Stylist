@@ -12,6 +12,9 @@ import { portraitOf } from "@/modules/profile/portrait";
 import { QUESTIONS, labelFor } from "@/modules/profile/questionnaire";
 import { getStyleProfile } from "@/modules/profile/service";
 import { getLearning } from "@/modules/profile/signals";
+import { MIN_SAMPLES, describeUsage } from "@/modules/profile/usage";
+import { getUsageLearning } from "@/modules/profile/usage-service";
+import { UsageToggle } from "@/components/profile/usage-toggle";
 
 export const metadata = { title: "Mon style" };
 export const dynamic = "force-dynamic";
@@ -22,7 +25,8 @@ const Swatch = ({ family, size = 28 }: { family: ColorFamily; size?: number }) =
 
 export default async function StylePage() {
   const actor = await requireActor();
-  const [style, { derived, ignored }] = await Promise.all([getStyleProfile(db(), actor.id), getLearning(db(), actor.id)]);
+  const [style, { derived, ignored }, usage] = await Promise.all([getStyleProfile(db(), actor.id), getLearning(db(), actor.id), getUsageLearning(db(), actor.id)]);
+  const usageLines = describeUsage(usage.result);
   const { answers, questionnaireCompletedAt } = style;
   const answered = QUESTIONS.filter((q) => {
     const v = answers[q.id];
@@ -91,6 +95,27 @@ export default async function StylePage() {
           <section>
             <h2 className="display-m mb-4">Ce que j&apos;ai appris récemment</h2>
             <LearnedList items={learned} ignored={ignoredItems} />
+          </section>
+
+          <section>
+            <h2 className="display-m mb-4">Ce qui marche pour toi</h2>
+            {usage.result.active ? (
+              <>
+                {usageLines.length > 0 ? (
+                  <ul className="max-w-2xl space-y-2 text-[17px]">{usageLines.map((l) => <li key={l}>{l}</li>)}</ul>
+                ) : (
+                  <p className="max-w-2xl text-ink-muted">Rien de marqué pour l&apos;instant : tes choix ne dépendent pas d&apos;un critère en particulier.</p>
+                )}
+                <p className="mt-4 max-w-2xl text-[13px] text-ink-muted">
+                  Calculé sur {usage.result.n} tenues aimées, portées ou écartées. Les suggestions en tiennent compte par de petits ajustements (30 % au plus), que tu peux désactiver.
+                </p>
+                <UsageToggle initial={usage.enabled} />
+              </>
+            ) : (
+              <p className="max-w-2xl text-ink-muted">
+                Pas encore assez de matière : il me faut au moins {MIN_SAMPLES} tenues aimées, portées ou écartées, dont des deux sortes (tu en as {usage.result.n}). Continue de noter tes tenues du jour.
+              </p>
+            )}
           </section>
 
           {answered.length > 0 && <section>

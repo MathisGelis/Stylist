@@ -147,7 +147,7 @@ describe("formation des duos", () => {
     const echo = { code: "ECHO" as const, params: { c1: "terracotta", s1: "a", c2: "rouille", s2: "b" }, impact: 0.6 };
     expect(explainPair([echo], { viewer: "a", nameA: "Alex", nameB: "Camille" })).toBe("Le terracotta de ta tenue fait écho au rouille de la tenue de Camille.");
     expect(explainPair([echo], { viewer: "b", nameA: "Alex", nameB: "Camille" })).toBe("Le terracotta de la tenue de Alex fait écho au rouille de ta tenue.");
-    expect(pairTitle([{ code: "SHARED_BASE", params: { color: "marine" }, impact: 0.5 }], { viewer: "a", nameA: "A", nameB: "B" })).toBe("Une base marine");
+    expect(pairTitle([{ code: "SHARED_BASE", params: { color: "marine" }, impact: 0.5 }], { viewer: "a", nameA: "A", nameB: "B" })).toBe("Une base de marine");
     expect(pairTitle([], { viewer: "a", nameA: "Alex", nameB: "Camille" })).toBe("Alex & Camille");
   });
 });

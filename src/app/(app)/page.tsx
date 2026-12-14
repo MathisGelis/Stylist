@@ -9,6 +9,7 @@ import { requireActor } from "@/modules/auth/service";
 import { OCCASIONS } from "@/modules/garments/constants";
 import { defaultOccasion, isOccasion, QUICK_OCCASIONS } from "@/modules/outfits/occasions";
 import { getSuggestions } from "@/modules/outfits/service";
+import { incomingPairings } from "@/modules/couple/service";
 import { resolveWeather } from "@/modules/outfits/weather";
 import { getStyleProfile } from "@/modules/profile/service";
 import { OCCASION_RULES } from "@/modules/styling";
@@ -38,6 +39,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const weather = await resolveWeather(database, actor.id, date);
   const result = await getSuggestions(database, actor.id, { date, occasion, weather });
+  const incoming = offset === 0 ? await incomingPairings(database, actor.id, date) : [];
 
   const link = (patch: { day?: number; occasion?: string }) => {
     const p = new URLSearchParams();
@@ -65,6 +67,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             "Tenues proposées sans tenir compte de la météo."
           )}
         </p>
+      )}
+
+      {incoming.length > 0 && (
+        <Link href={`/couple/${incoming[0]!.id}`} className="mb-8 flex max-w-xl items-center justify-between gap-4 border-y border-stone py-4 hover:text-olive-deep">
+          <span><span className="label block text-ink-muted">Pour toi</span>{incoming[0]!.fromName} t&apos;a proposé {incoming.length > 1 ? `${incoming.length} duos` : "un duo"} pour aujourd&apos;hui.</span>
+          <span className="label underline underline-offset-4">Voir</span>
+        </Link>
       )}
 
       <div className="mb-3 flex gap-5">
@@ -95,6 +104,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       {!result.empty && (
         <nav className="mt-16 flex flex-wrap gap-x-8 gap-y-2 border-t border-stone pt-6">
+          <Link href={`/couple?${new URLSearchParams({ ...(offset > 0 ? { day: String(offset) } : {}), occasion }).toString()}`} className="text-olive-deep underline underline-offset-4">Tenue à deux</Link>
           <Link href="/outfits/compose" className="text-olive-deep underline underline-offset-4">Composer moi-même</Link>
           <Link href="/outfits/journal" className="text-olive-deep underline underline-offset-4">Journal</Link>
         </nav>

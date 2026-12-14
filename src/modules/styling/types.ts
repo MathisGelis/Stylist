@@ -42,6 +42,8 @@ export type EngineProfile = {
   formalityBias: number;
   /** Palette recommandée (colorimétrie) en OKLab, avec le poids accordé selon la confiance. */
   palette: { colors: { L: number; a: number; b: number }[]; weight: number } | null;
+  /** Ajustement borné (0,7 à 1,3) des poids du moteur, appris de l'usage réel de cette personne. */
+  weightMultipliers: Partial<Record<ComponentName, number>>;
 };
 
 export type StylingContext = {

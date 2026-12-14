@@ -21,7 +21,7 @@ const REASONS: [string, string][] = [
   ["not_my_style", "Pas mon style"], ["uncomfortable", "Inconfortable"], ["a_piece", "Une pièce en particulier"],
 ];
 
-export function OutfitCard({ outfit, canWear, onDismissed }: { outfit: OutfitView; canWear: boolean; onDismissed?: () => void }) {
+export function OutfitCard({ outfit, canWear, onDismissed, compact = false }: { outfit: OutfitView; canWear: boolean; onDismissed?: () => void; compact?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
@@ -55,7 +55,7 @@ export function OutfitCard({ outfit, canWear, onDismissed }: { outfit: OutfitVie
   return (
     <article>
       <header className="mb-6">
-        <h2 className="display-l">{outfit.title}</h2>
+        <h2 className={compact ? "display-m" : "display-l"}>{outfit.title}</h2>
         {outfit.issues.length > 0 && (
           <p className="mt-2 text-ink-muted">
             Composition incomplète : {outfit.issues.map((i) => ({ MISSING_SHOES: "il manque des chaussures", MISSING_TOP: "il manque un haut", MISSING_BOTTOM: "il manque un bas", DUPLICATE_SLOT: "deux pièces au même endroit", ONEPIECE_WITH_TOP_BOTTOM: "une robe avec un haut ou un bas", UNKNOWN_GARMENT: "pièce indisponible" }[i] ?? i)).join(", ")}.
@@ -66,7 +66,7 @@ export function OutfitCard({ outfit, canWear, onDismissed }: { outfit: OutfitVie
       <OutfitBoard items={outfit.items} onSelect={worn ? undefined : setSwapItem} />
       {!worn && <p className="mt-3 text-[13px] text-ink-muted">Touche une pièce pour la remplacer.</p>}
 
-      <p className="mt-8 max-w-2xl text-[17px] leading-relaxed">{outfit.explanation}</p>
+      <p className={compact ? "mt-6 max-w-2xl text-[16px] leading-relaxed" : "mt-8 max-w-2xl text-[17px] leading-relaxed"}>{outfit.explanation}</p>
 
       {outfit.details.length > 0 && (
         <details className="group mt-4 max-w-2xl">

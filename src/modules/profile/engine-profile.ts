@@ -5,12 +5,13 @@ import { EMPTY_PROFILE, profileFromQuestionnaire, type EngineProfile } from "@/m
 import { scoreOf } from "./derive";
 import { getStyleProfile } from "./service";
 import { getLearning } from "./signals";
+import { getUsageLearning } from "./usage-service";
 
 const LIKE_AT = 0.25;
 
 /** Profil du moteur pour une personne : questionnaire, apprentissage (signaux) et palette de colorimétrie. Strictement personnel. */
 export async function buildEngineProfile(db: Db, userId: string): Promise<EngineProfile> {
-  const [style, { derived }, palette] = await Promise.all([getStyleProfile(db, userId), getLearning(db, userId), palettesForEngine(db, userId)]);
+  const [style, { derived }, palette, usage] = await Promise.all([getStyleProfile(db, userId), getLearning(db, userId), palettesForEngine(db, userId), getUsageLearning(db, userId)]);
   const base = Object.keys(style.answers).length > 0 ? profileFromQuestionnaire(style.answers) : EMPTY_PROFILE;
 
   const colorScores = derived.scores.color_family ?? {};
@@ -33,5 +34,6 @@ export async function buildEngineProfile(db: Db, userId: string): Promise<Engine
     garmentPairScores: derived.scores.garment_pair ?? {},
     formalityBias: Math.max(-1, Math.min(1, scoreOf(derived, "formality", "up") - scoreOf(derived, "formality", "down"))),
     palette,
+    weightMultipliers: usage.enabled && usage.result.active ? usage.result.multipliers : {},
   };
 }

@@ -118,7 +118,7 @@ export async function getDuos(
   // Première visite du contexte : on propose jusqu'à trois duos ; ensuite seulement sur demande (« autre paire »).
   const wanted = input.more || valid.length === 0 ? DEFAULT_COUNT : 0;
 
-  let created: PairingRow[] = [];
+  const created: PairingRow[] = [];
   let missingMe: string[] = [], missingPartner: string[] = [];
   if (wanted > 0) {
     const [rejA, rejB] = await Promise.all([rejectedSignatures(db, actorId), rejectedSignatures(db, other.id)]);

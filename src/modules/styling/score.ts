@@ -384,8 +384,12 @@ export function scoreOutfit(ctx: StylingContext, items: OutfitItem[], opts: Scor
   const breakdown = {} as Breakdown;
   let total = 0;
   const reasons: Reason[] = [];
-  for (const name of Object.keys(WEIGHTS) as ComponentName[]) {
-    const weight = WEIGHTS[name];
+  // Poids de base, ajustés (±30 %) par l'usage de la personne puis renormalisés pour garder une somme de 1.
+  const mult = ctx.profile.weightMultipliers ?? {};
+  const names = Object.keys(WEIGHTS) as ComponentName[];
+  const norm = names.reduce((sum, n) => sum + WEIGHTS[n] * (mult[n] ?? 1), 0);
+  for (const name of names) {
+    const weight = (WEIGHTS[name] * (mult[name] ?? 1)) / norm;
     const part = parts[name];
     total += weight * part.score;
     const rs = part.reasons.map((x) => ({ code: x.code, params: x.params, impact: weight * x.value }));

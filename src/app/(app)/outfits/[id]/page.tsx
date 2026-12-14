@@ -19,6 +19,7 @@ export default async function OutfitPage({ params }: { params: Promise<{ id: str
       <Link href="/outfits/journal" className="label mb-6 inline-flex items-center gap-1 text-ink-muted hover:text-ink"><ChevronLeft size={16} strokeWidth={1.5} />Journal</Link>
       <p className="label mb-3 text-ink-muted">{formatDayLabel(outfit.forDate)}</p>
       <OutfitCard outfit={outfit} canWear={outfit.forDate === todayIn(user.timezone)} />
+      <p className="mt-12"><Link href={`/couple?occasion=${outfit.occasion}`} className="text-olive-deep underline underline-offset-4">Composer à deux pour cette occasion</Link></p>
     </>
   );
 }
