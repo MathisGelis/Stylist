@@ -1,0 +1,211 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String   @unique
+  avatarImageId String?
+  locationName  String?
+  latitude      Float?
+  longitude     Float?
+  timezone      String   @default("Europe/Paris")
+  settings      Json    
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ownedGarments Garment[]       @relation("GarmentOwner")
+  wearable      GarmentWearer[]
+  images        Image[]
+  styleProfile  StyleProfile?
+  inspirations  Inspiration[]
+  jobs          AiJob[]
+}
+
+model Image {
+  id          String   @id // UUID utilisé dans les chemins de fichiers
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  garmentId   String?
+  garment     Garment? @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+  kind        String // garment | inspiration | avatar | colorimetry | candidate
+  originalExt String // jpg | png | webp
+  width       Int
+  height      Int
+  bytes       Int
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  inspiration Inspiration?
+
+  @@index([garmentId])
+  @@index([ownerId, kind])
+}
+
+model Garment {
+  id               String    @id @default(cuid())
+  ownerId          String
+  owner            User      @relation("GarmentOwner", fields: [ownerId], references: [id])
+  category         String?
+  subcategory      String?
+  pattern          String?
+  fit              String?
+  length           String?
+  formality        Int?
+  warmth           Int?
+  materialLabel    String? // saisi par l'utilisateur (étiquette)
+  materialEstimate String? // estimation IA, toujours affichée « estimée »
+  brand            String?
+  size             String?
+  notes            String?
+  favorite         Boolean   @default(false)
+  availability     String    @default("available")
+  status           String    @default("draft") // draft | to_review | ready
+  fieldSources     Json     
+  primaryImageId   String?
+  wearCount        Int       @default(0)
+  lastWornOn       String?
+  acquiredOn       String?
+  archivedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  wearers   GarmentWearer[]
+  images    Image[]
+  colors    GarmentColor[]
+  seasons   GarmentSeason[]
+  occasions GarmentOccasion[]
+  styles    GarmentStyle[]
+  analyses  GarmentAnalysis[]
+
+  @@index([ownerId, category])
+  @@index([availability])
+  @@index([lastWornOn])
+}
+
+model GarmentWearer {
+  garmentId String
+  userId    String
+  garment   Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id])
+
+  @@id([garmentId, userId])
+}
+
+model GarmentColor {
+  id         String  @id @default(cuid())
+  garmentId  String
+  garment    Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+  hex        String
+  l          Float
+  c          Float
+  h          Float
+  family     String
+  name       String?
+  proportion Float
+  isNeutral  Boolean
+  rank       Int
+
+  @@index([garmentId])
+  @@index([family])
+}
+
+model GarmentSeason {
+  garmentId String
+  value     String
+  garment   Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+
+  @@id([garmentId, value])
+}
+
+model GarmentOccasion {
+  garmentId String
+  value     String
+  garment   Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+
+  @@id([garmentId, value])
+}
+
+model GarmentStyle {
+  garmentId String
+  value     String
+  garment   Garment @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+
+  @@id([garmentId, value])
+}
+
+model GarmentAnalysis {
+  id            String   @id @default(cuid())
+  garmentId     String
+  garment       Garment  @relation(fields: [garmentId], references: [id], onDelete: Cascade)
+  model         String
+  promptVersion String
+  output        Json
+  durationMs    Int
+  createdAt     DateTime @default(now())
+
+  @@index([garmentId])
+}
+
+model StyleProfile {
+  userId                    String    @id
+  user                      User      @relation(fields: [userId], references: [id])
+  questionnaire             Json     
+  questionnaireVersion      Int       @default(1)
+  questionnaireCompletedAt  DateTime?
+  derived                   Json     
+  derivedAt                 DateTime?
+  portrait                  String?
+  pinned                    Json     
+  updatedAt                 DateTime  @updatedAt
+}
+
+model Inspiration {
+  id             String   @id @default(cuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  imageId        String   @unique
+  image          Image    @relation(fields: [imageId], references: [id], onDelete: Cascade)
+  source         String // upload | url
+  sourceUrl      String?
+  note           String?
+  analysis       Json?
+  analysisStatus String   @default("pending") // pending | done | failed | edited
+  createdAt      DateTime @default(now())
+
+  tags InspirationTag[]
+
+  @@index([userId, createdAt])
+}
+
+model InspirationTag {
+  inspirationId String
+  dimension     String
+  key           String
+  inspiration   Inspiration @relation(fields: [inspirationId], references: [id], onDelete: Cascade)
+
+  @@id([inspirationId, dimension, key])
+}
+
+model AiJob {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+  type       String // garment_analysis | inspiration_analysis | candidate_analysis | portrait
+  status     String    @default("queued") // queued | running | done | failed
+  payload    Json
+  result     Json?
+  error      String?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@index([status, createdAt])
+}
