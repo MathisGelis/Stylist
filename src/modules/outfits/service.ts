@@ -48,8 +48,8 @@ function snapshotJson(w: WeatherSnapshot | null) {
   return w ? { feelsMin: w.feelsMin, feelsMax: w.feelsMax, rainProb: w.rainProb, wind: w.wind, summary: w.summary ?? null } : undefined;
 }
 
-async function persist(
-  db: Db, actorId: string, ctx: StylingContext, scored: ScoredOutfit, origin: "suggestion" | "manual", weather: WeatherSnapshot | null,
+export async function persistOutfit(
+  db: Db, actorId: string, ctx: StylingContext, scored: ScoredOutfit, origin: "suggestion" | "manual" | "couple", weather: WeatherSnapshot | null,
   status: "proposed" | "saved" = "proposed",
 ) {
   return db.outfit.create({
@@ -85,6 +85,21 @@ async function seenSignatures(db: Db, actorId: string, date: string, occasion: O
     db.outfit.findMany({ where: { userId: actorId, feedback: { some: { userId: actorId, rating: -1, createdAt: { gte: since } } } }, select: { signature: true } }),
   ]);
   return [...new Set([...same, ...rejected].map((o) => o.signature))];
+}
+
+/** Signatures rejetées par la personne dans les 30 derniers jours : jamais reproposées, seule ou en duo. */
+export async function rejectedSignatures(db: Db, userId: string): Promise<string[]> {
+  const since = new Date(Date.now() - REJECT_MEMORY_DAYS * 86_400_000);
+  const rows = await db.outfit.findMany({ where: { userId, feedback: { some: { userId, rating: -1, createdAt: { gte: since } } } }, select: { signature: true } });
+  return [...new Set(rows.map((r) => r.signature))];
+}
+
+/** Pièces de la tenue de l'autre personne dans un duo : à ne pas reprendre. */
+export async function partnerItemIds(db: Db, outfitId: string): Promise<Set<string>> {
+  const pairing = await db.couplePairing.findFirst({ where: { OR: [{ outfitAId: outfitId }, { outfitBId: outfitId }] }, select: { outfitAId: true, outfitBId: true } });
+  if (!pairing) return new Set();
+  const other = pairing.outfitAId === outfitId ? pairing.outfitBId : pairing.outfitAId;
+  return new Set((await db.outfitItem.findMany({ where: { outfitId: other }, select: { garmentId: true } })).map((i) => i.garmentId));
 }
 
 export type SuggestionsResult = {
@@ -129,7 +144,7 @@ export async function getSuggestions(
     );
     missing = gen.missing;
     exhausted = gen.missing.length === 0 && gen.outfits.length === 0 && valid.length > 0;
-    for (const scored of gen.outfits) created.push(await persist(db, actorId, ctx, scored, "suggestion", input.weather));
+    for (const scored of gen.outfits) created.push(await persistOutfit(db, actorId, ctx, scored, "suggestion", input.weather));
   }
   const all = [...valid, ...created];
   return { outfits: all.map((o) => toView(o, actorId)), missing: all.length === 0 ? missing : [], empty: false, exhausted, added: created.length };
@@ -160,6 +175,7 @@ export async function dislikeOutfit(db: Db, actorId: string, id: string, reasons
   });
   await db.outfit.update({ where: { id }, data: { status: "dismissed" } });
   await recordDislike(db, actorId, id, reasons);
+  await db.couplePairing.updateMany({ where: { OR: [{ outfitAId: id }, { outfitBId: id }] }, data: { status: "dismissed" } });
 }
 
 export async function clearFeedback(db: Db, actorId: string, id: string) {
@@ -246,7 +262,8 @@ export async function getSwapOptions(db: Db, actorId: string, outfitId: string, 
       if (eg) ctx.garments.push(eg);
     }
   }
-  const swaps = suggestSwaps(ctx, current, item.slot as Slot, limit);
+  const taken = await partnerItemIds(db, outfitId);
+  const swaps = suggestSwaps(ctx, current, item.slot as Slot, limit + taken.size).filter((x) => !taken.has(x.garmentId)).slice(0, limit);
   const garments = new Map(ctx.garments.map((g) => [g.id, g]));
   const rows = await db.garment.findMany({
     where: { id: { in: swaps.map((s) => s.garmentId) } },
@@ -274,6 +291,7 @@ export async function replaceItem(db: Db, actorId: string, outfitId: string, old
   const next = ctx.garments.find((g) => g.id === newGarmentId);
   if (!next) throw new ForbiddenError("Cette pièce n'est pas disponible pour toi ce jour-là.");
   if (next.slot !== item.slot) throw new ForbiddenError("La pièce ne correspond pas à cet emplacement.");
+  if ((await partnerItemIds(db, outfitId)).has(next.id)) throw new ForbiddenError("Cette pièce est déjà dans la tenue de l'autre personne.");
 
   const kept = o.items.filter((i) => i.garmentId !== oldGarmentId);
   const known = new Set(ctx.garments.map((g) => g.id));
@@ -337,7 +355,7 @@ export async function createManualOutfit(
   const scored = evaluateOutfit(ctx, input.garmentIds);
   if (scored.items.length < 2) throw new ForbiddenError("Choisis au moins deux pièces.");
   if (scored.issues.includes("UNKNOWN_GARMENT")) throw new ForbiddenError("Une pièce n'est pas disponible pour toi ce jour-là.");
-  const created = await persist(db, actorId, ctx, scored, "manual", input.weather, "saved");
+  const created = await persistOutfit(db, actorId, ctx, scored, "manual", input.weather, "saved");
   return created.id;
 }
 

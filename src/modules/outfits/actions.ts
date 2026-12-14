@@ -10,6 +10,7 @@ import {
   clearFeedback, createManualOutfit, dislikeOutfit, DISLIKE_REASONS, evaluateManual, getSwapOptions, likeOutfit,
   getSuggestions, replaceItem, toggleSaved, undoWear, wearOutfit, type ManualEvaluation, type SwapOption,
 } from "./service";
+import { refreshPairingForOutfit } from "@/modules/couple/service";
 import { resolveWeather } from "./weather";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
@@ -74,7 +75,9 @@ export async function replaceItemAction(outfitId: string, oldGarmentId: string, 
   const actor = await requireActor();
   return guarded(async () => {
     await replaceItem(db(), actor.id, id.parse(outfitId), id.parse(oldGarmentId), id.parse(newGarmentId));
+    await refreshPairingForOutfit(db(), outfitId);
     refresh();
+    revalidatePath("/couple", "layout");
     revalidatePath(`/outfits/${outfitId}`);
     return {};
   });
