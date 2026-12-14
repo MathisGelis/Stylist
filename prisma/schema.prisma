@@ -239,6 +239,8 @@ model Outfit {
   items    OutfitItem[]
   feedback OutfitFeedback[]
   wearLogs WearLog[]
+  pairingsAsA CouplePairing[] @relation("pairA")
+  pairingsAsB CouplePairing[] @relation("pairB")
 
   @@index([userId, forDate])
   @@index([userId, signature])
@@ -342,4 +344,39 @@ model WishlistItem {
   updatedAt        DateTime @updatedAt
 
   @@index([userId, status])
+}
+
+/// Duo de tenues pour une occasion commune. A = personne qui a généré le duo, B = l'autre.
+model CouplePairing {
+  id             String   @id @default(cuid())
+  createdById    String
+  userAId        String
+  userBId        String
+  outfitAId      String
+  outfitBId      String
+  outfitA        Outfit   @relation("pairA", fields: [outfitAId], references: [id], onDelete: Cascade)
+  outfitB        Outfit   @relation("pairB", fields: [outfitBId], references: [id], onDelete: Cascade)
+  forDate        String
+  occasion       String
+  pairScore      Float
+  pairBreakdown  Json // { reasons: Reason[] } — rendu en français selon qui regarde
+  status         String   @default("proposed") // proposed | saved | dismissed
+  createdAt      DateTime @default(now())
+
+  feedback PairFeedback[]
+
+  @@index([userAId, forDate])
+  @@index([userBId, forDate])
+}
+
+/// Avis sur le duo : n'alimente jamais le profil individuel de personne.
+model PairFeedback {
+  id        String        @id @default(cuid())
+  pairingId String
+  userId    String
+  rating    Int
+  createdAt DateTime      @default(now())
+  pairing   CouplePairing @relation(fields: [pairingId], references: [id], onDelete: Cascade)
+
+  @@unique([pairingId, userId])
 }

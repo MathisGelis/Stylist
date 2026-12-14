@@ -8,3 +8,5 @@ export { generateOutfits, eligibleGarments, type GenerateResult } from "./genera
 export { evaluateOutfit, suggestSwaps, type SwapSuggestion, type Issue } from "./evaluate";
 export { explainOutfit, explainReason, pickReasons, outfitTitle, isNegative, OCCASION_PHRASE } from "./explain";
 export { pairKey } from "./pairs";
+export * from "./pair";
+export * from "./pair-explain";
