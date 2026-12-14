@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #f5f2ec;
+  --color-paper: #fbf9f5;
+  --color-stone: #dad5cb;
+  --color-stone-soft: #e8e4dc;
+  --color-taupe: #b7aa98;
+  --color-olive: #74776b;
+  --color-olive-deep: #5f6257;
+  --color-ink: #242421;
+  --color-ink-muted: #5c5a54;
+  --color-danger: #8a4b3a;
+
+  --font-serif: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+
+  --ease-soft: cubic-bezier(0.2, 0, 0, 1);
+  --animate-fade-in: fade-in 250ms var(--ease-soft) both;
+  --animate-sheet-in: sheet-in 250ms var(--ease-soft) both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheet-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-olive);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+  ::selection {
+    background: var(--color-stone);
+  }
+}
+
+@layer components {
+  .label {
+    font-size: 11px;
+    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .display-xl { font-family: var(--font-serif); font-weight: 500; font-size: 40px; line-height: 1.05; letter-spacing: -0.015em; }
+  .display-l { font-family: var(--font-serif); font-weight: 500; font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; }
+  .display-m { font-family: var(--font-serif); font-weight: 500; font-size: 24px; line-height: 1.15; }
+  @media (min-width: 1024px) {
+    .display-xl { font-size: 64px; }
+    .display-l { font-size: 44px; }
+    .display-m { font-size: 30px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
