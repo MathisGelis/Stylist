@@ -3,9 +3,9 @@ import type { Db } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
 import { addDays } from "@/lib/dates";
 import { ForbiddenError } from "@/modules/garments/errors";
-import { getStyleProfile } from "@/modules/profile/service";
+import { buildEngineProfile } from "@/modules/profile/engine-profile";
 import {
-  EMPTY_PROFILE, EXCLUDED_CATEGORIES, nounFor, profileFromQuestionnaire, slotFor,
+  EXCLUDED_CATEGORIES, nounFor, slotFor,
   type EngineGarment, type StylingContext, type Weather,
 } from "@/modules/styling";
 import type { Occasion } from "@/modules/garments/constants";
@@ -67,9 +67,9 @@ export type ContextInput = { date: string; occasion: Occasion; weather: Weather 
 
 /** Contexte complet du moteur pour une personne : pièces portables, profil, pièces à écarter. */
 export async function buildContext(db: Db, actorId: string, input: ContextInput): Promise<StylingContext> {
-  const [garments, style, user] = await Promise.all([
+  const [garments, profile, user] = await Promise.all([
     loadEngineGarments(db, actorId, input.date),
-    getStyleProfile(db, actorId),
+    buildEngineProfile(db, actorId),
     db.user.findUnique({ where: { id: actorId }, select: { settings: true } }),
   ]);
   if (!user) throw new ForbiddenError();
@@ -83,7 +83,7 @@ export async function buildContext(db: Db, actorId: string, input: ContextInput)
     date: input.date,
     occasion: input.occasion,
     weather: input.weather,
-    profile: Object.keys(style.answers).length > 0 ? profileFromQuestionnaire(style.answers) : EMPTY_PROFILE,
+    profile,
     garments,
     excludeGarmentIds,
   };

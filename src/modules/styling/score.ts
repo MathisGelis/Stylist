@@ -4,6 +4,8 @@ import {
   COLD_BELOW, MIN_AGE_RARELY_WORN_DAYS, OCCASION_RULES, RAIN_ABOVE, RARELY_WORN_DAYS, SLOT_ORDER, WEIGHTS, type ComponentName,
 } from "./constants";
 import { daysBetween, seasonOf } from "./slots";
+import { pairKey } from "./pairs";
+import { deltaE } from "@/modules/colors/oklab";
 import type { Breakdown, EngineColor, EngineGarment, OutfitItem, Reason, ReasonCode, ScoredOutfit, StylingContext } from "./types";
 
 const clamp = (x: number, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, x));
@@ -105,7 +107,7 @@ function formality(pieces: Piece[], ctx: StylingContext, stretched: boolean): Pa
   const [lo, hi] = OCCASION_RULES[ctx.occasion].formality;
   const levels = core.map((g) => g.formality);
   const avg = mean(levels);
-  const center = (lo + hi) / 2;
+  const center = (lo + hi) / 2 + ctx.profile.formalityBias * 0.5;
   let score = 1 - Math.abs(avg - center) / 2;
   const spread = Math.max(...levels) - Math.min(...levels);
   if (spread >= 3) score -= 0.5;
@@ -132,13 +134,13 @@ function styleCoherence(pieces: Piece[], ctx: StylingContext): Part {
   const coherence = (topCount / tagged.length) * 2 - 1; // 1 = tout le monde partage un style
 
   const weights = ctx.profile.styleWeights;
-  const affinity = mean(tagged.map((g) => Math.max(0, ...g.styles.map((s) => weights[s] ?? 0)))) * 2 - 1;
+  const affinity = mean(tagged.map((g) => mean(g.styles.map((s) => weights[s] ?? 0))));
   const hasProfile = Object.keys(weights).length > 0;
   const score = hasProfile ? 0.5 * coherence + 0.5 * affinity : coherence;
 
   const reasons: Part["reasons"] = [];
   if (score > 0.3) {
-    reasons.push(hasProfile && (weights[topStyle] ?? 0) > 0 ? r("STYLE_MATCH", score, { style: topStyle }) : r("STYLE_COHERENT", score, { style: topStyle }));
+    reasons.push(hasProfile && (weights[topStyle] ?? 0) > 0.15 ? r("STYLE_MATCH", score, { style: topStyle }) : r("STYLE_COHERENT", score, { style: topStyle }));
   }
   return { score: clamp(score), reasons };
 }
@@ -256,6 +258,35 @@ function affinity(pieces: Piece[], ctx: StylingContext): Part {
     reasons.push(r("LAYERING_AVOIDED", -0.3, { garmentId: mid.id }));
   }
 
+  // Associations apprises : couleurs (paires de familles) et pièces (haut + bas, bas + chaussures, haut + extérieur).
+  const principal = pieces.filter((g) => g.slot === "top" || g.slot === "bottom" || g.slot === "onepiece" || g.slot === "mid" || g.slot === "outer" || g.slot === "shoes");
+  const families = [...new Set(principal.map((g) => g.colors[0]?.family).filter((f): f is string => !!f))];
+  let pairTotal = 0;
+  let bestPair: { label: string; s: number } | null = null;
+  for (let i = 0; i < families.length; i++) {
+    for (let j = i + 1; j < families.length; j++) {
+      const sc = p.colorPairScores[pairKey(families[i]!, families[j]!)] ?? 0;
+      if (Math.abs(sc) < 0.1) continue;
+      pairTotal += 0.4 * sc;
+      if (!bestPair || Math.abs(sc) > Math.abs(bestPair.s)) bestPair = { label: `${fam(families[i]!)} + ${fam(families[j]!)}`.toLowerCase(), s: sc };
+    }
+  }
+  if (bestPair) {
+    const v = Math.max(-0.6, Math.min(0.6, pairTotal));
+    score += v;
+    reasons.push(bestPair.s > 0 ? r("LIKED_PAIR", v, { pair: bestPair.label }) : r("DISLIKED_PAIR", v, { pair: bestPair.label }));
+  }
+  const bySlot = (slot: Slot) => pieces.find((g) => g.slot === slot);
+  const combos: [Piece | undefined, Piece | undefined][] = [[bySlot("top"), bySlot("bottom")], [bySlot("bottom"), bySlot("shoes")], [bySlot("top"), bySlot("outer")]];
+  for (const [x, y] of combos) {
+    if (!x || !y) continue;
+    const sc = p.garmentPairScores[pairKey(x.id, y.id)] ?? 0;
+    if (Math.abs(sc) < 0.1) continue;
+    score += 0.5 * sc;
+    reasons.push(sc > 0 ? r("LIKED_COMBO", 0.5 * sc, { garmentId: x.id, otherId: y.id }) : r("DISLIKED_COMBO", 0.5 * sc, { garmentId: x.id, otherId: y.id }));
+    break; // une seule association citée
+  }
+
   if (p.patterns === "none") {
     const patterned = main.find((g) => g.pattern && (BOLD.has(g.pattern) || MEDIUM.has(g.pattern)));
     if (patterned) {
@@ -264,6 +295,35 @@ function affinity(pieces: Piece[], ctx: StylingContext): Part {
     }
   }
   return { score: clamp(score), reasons };
+}
+
+// ───────────────────────────── Colorimétrie ─────────────────────────────
+const NEAR_FACE: Slot[] = ["top", "mid", "outer", "onepiece"];
+
+function colorimetry(pieces: Piece[], ctx: StylingContext): Part {
+  const pal = ctx.profile.palette;
+  if (!pal || pal.colors.length === 0) return { score: 0, reasons: [] };
+  const near = pieces.filter((g) => NEAR_FACE.includes(g.slot) || (g.slot === "accessory" && g.subcategory === "scarf"));
+  if (near.length === 0) return { score: 0, reasons: [] };
+
+  let best: { family: string; v: number } | null = null;
+  let worst: { family: string; v: number } | null = null;
+  const values = near.map((g) => {
+    const c = g.colors[0];
+    if (!c) return 0;
+    const lab = { L: c.l, a: c.c * Math.cos((c.h * Math.PI) / 180), b: c.c * Math.sin((c.h * Math.PI) / 180) };
+    const d = Math.min(...pal.colors.map((p) => deltaE(lab, p)));
+    let v = d < 0.1 ? 1 : d < 0.16 ? 0.4 : d < 0.25 ? 0 : -0.4;
+    if (c.isNeutral && v < 0) v = -0.15; // les neutres restent faciles à porter
+    if (!best || v > best.v) best = { family: c.family, v };
+    if (!worst || v < worst.v) worst = { family: c.family, v };
+    return v;
+  });
+  const avg = mean(values) * pal.weight;
+  const reasons: Part["reasons"] = [];
+  if (avg > 0.3 && best) reasons.push(r("FLATTERING_NEAR_FACE", avg, { color: fam((best as { family: string }).family) }));
+  else if (avg < -0.2 && worst) reasons.push(r("OFF_PALETTE_NEAR_FACE", avg, { color: fam((worst as { family: string }).family) }));
+  return { score: clamp(avg), reasons };
 }
 
 // ───────────────────────────── Nouveauté ─────────────────────────────
@@ -318,6 +378,7 @@ export function scoreOutfit(ctx: StylingContext, items: OutfitItem[], opts: Scor
     pattern: patternBalance(pieces),
     silhouette: silhouette(pieces),
     novelty: opts.partial ? { score: 0, reasons: [] } : novelty(pieces, ctx),
+    colorimetry: colorimetry(pieces, ctx),
   };
 
   const breakdown = {} as Breakdown;

@@ -43,4 +43,6 @@ export async function skipQuestion(db: Db, actorId: string, questionId: string) 
 export async function completeQuestionnaire(db: Db, actorId: string) {
   await getStyleProfile(db, actorId);
   await db.styleProfile.update({ where: { userId: actorId }, data: { questionnaireCompletedAt: new Date() } });
+  const { syncQuestionnaireSignals } = await import("./signals");
+  await syncQuestionnaireSignals(db, actorId);
 }

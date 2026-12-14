@@ -8,6 +8,7 @@ import {
   ENGINE_VERSION, evaluateOutfit, explainOutfit, explainReason, generateOutfits, isNegative, outfitTitle, scoreOutfit, suggestSwaps,
   type EngineGarment, type OutfitItem, type ScoredOutfit, type StylingContext, type SwapSuggestion, type Weather,
 } from "@/modules/styling";
+import { recordDislike, recordLike, recordWorn, removeSignalsByRef } from "@/modules/profile/signals";
 import { buildContext, listWearable, toEngineGarment } from "./context";
 import { getOutfitRow, OUTFIT_INCLUDE, toView, type OutfitView } from "./views";
 
@@ -146,6 +147,7 @@ export async function likeOutfit(db: Db, actorId: string, id: string) {
     update: { rating: 1, reasons: [] },
   });
   if (o.status === "dismissed") await db.outfit.update({ where: { id }, data: { status: "proposed" } });
+  await recordLike(db, actorId, id);
 }
 
 export async function dislikeOutfit(db: Db, actorId: string, id: string, reasons: DislikeReason[] = []) {
@@ -157,11 +159,13 @@ export async function dislikeOutfit(db: Db, actorId: string, id: string, reasons
     update: { rating: -1, reasons, createdAt: new Date() },
   });
   await db.outfit.update({ where: { id }, data: { status: "dismissed" } });
+  await recordDislike(db, actorId, id, reasons);
 }
 
 export async function clearFeedback(db: Db, actorId: string, id: string) {
   await requireOutfit(db, actorId, id);
   await db.outfitFeedback.deleteMany({ where: { outfitId: id, userId: actorId } });
+  await removeSignalsByRef(db, actorId, "outfit_feedback", id);
 }
 
 export async function toggleSaved(db: Db, actorId: string, id: string) {
@@ -188,6 +192,7 @@ export async function undoWear(db: Db, actorId: string, id: string) {
   await db.wearLog.deleteMany({ where: { outfitId: id, userId: actorId } });
   await recomputeWearStats(db, o.items.map((i) => i.garmentId));
   await db.outfit.update({ where: { id }, data: { status: "proposed" } });
+  await removeSignalsByRef(db, actorId, "outfit_worn", id);
 }
 
 /** « Je la porte » : journalise les pièces à la date de la tenue. Remplace une autre tenue portée le même jour. */
@@ -214,6 +219,7 @@ export async function wearOutfit(db: Db, actorId: string, id: string) {
     db.outfit.update({ where: { id }, data: { status: "worn" } }),
   ]);
   await recomputeWearStats(db, garmentIds);
+  await recordWorn(db, actorId, id);
 }
 
 // ───────────────────────────── Remplacement ─────────────────────────────

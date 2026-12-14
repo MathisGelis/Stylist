@@ -35,6 +35,13 @@ export type EngineProfile = {
   fitTop: string | null;
   fitBottom: string | null;
   layering: "like" | "neutral" | "avoid" | null;
+  /** Associations apprises (clé « a+b » → score -1..1). */
+  colorPairScores: Record<string, number>;
+  garmentPairScores: Record<string, number>;
+  /** -1 (préfère moins habillé) .. +1 (préfère plus habillé). */
+  formalityBias: number;
+  /** Palette recommandée (colorimétrie) en OKLab, avec le poids accordé selon la confiance. */
+  palette: { colors: { L: number; a: number; b: number }[]; weight: number } | null;
 };
 
 export type StylingContext = {
@@ -58,6 +65,7 @@ export type ReasonCode =
   | "STYLE_MATCH" | "STYLE_COHERENT"
   | "WEATHER_FIT" | "TOO_LIGHT" | "TOO_WARM" | "OUTER_FOR_WEATHER" | "NO_OUTER" | "SEASON_MISMATCH"
   | "BALANCED_VOLUMES" | "VOLUMES_HEAVY"
+  | "LIKED_PAIR" | "DISLIKED_PAIR" | "LIKED_COMBO" | "DISLIKED_COMBO" | "FLATTERING_NEAR_FACE" | "OFF_PALETTE_NEAR_FACE"
   | "LIKED_COLORS" | "AVOIDED_COLOR" | "FAVORITE_PIECE" | "PREFERRED_FIT" | "LAYERING_LIKED" | "LAYERING_AVOIDED" | "PATTERN_AVOIDED"
   | "RARELY_WORN" | "WORN_RECENTLY";
 

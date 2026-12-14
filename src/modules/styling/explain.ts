@@ -6,7 +6,7 @@ import { SLOT_ORDER } from "./constants";
 const NEGATIVE: ReadonlySet<ReasonCode> = new Set<ReasonCode>([
   "COLOR_CLASH", "TOO_MANY_COLORS", "BLACK_NAVY", "PATTERN_OVERLOAD", "FORMALITY_MIXED", "FORMALITY_STRETCH",
   "TOO_LIGHT", "TOO_WARM", "NO_OUTER", "SEASON_MISMATCH", "VOLUMES_HEAVY", "AVOIDED_COLOR", "LAYERING_AVOIDED",
-  "PATTERN_AVOIDED", "WORN_RECENTLY",
+  "PATTERN_AVOIDED", "WORN_RECENTLY", "DISLIKED_PAIR", "DISLIKED_COMBO", "OFF_PALETTE_NEAR_FACE",
 ]);
 export const isNegative = (code: ReasonCode) => NEGATIVE.has(code);
 
@@ -56,6 +56,12 @@ const TEMPLATES: Record<ReasonCode, (p: Record<string, string | number>, c: Ctx)
   LAYERING_LIKED: (p, c) => `${cap(c.noun(p.garmentId).text)} ajoute la superposition que tu aimes.`,
   LAYERING_AVOIDED: () => "Une superposition, que tu évites d'habitude.",
   PATTERN_AVOIDED: (p, c) => `${cap(c.noun(p.garmentId).text)} ${be(c.noun(p.garmentId))} à motif alors que tu préfères l'éviter.`,
+  LIKED_PAIR: (p) => `L'association ${String(p.pair)} fait partie de celles que tu as aimées.`,
+  DISLIKED_PAIR: (p) => `L'association ${String(p.pair)} ne t'a pas convaincu·e jusqu'ici.`,
+  LIKED_COMBO: (p, c) => `Tu as déjà aimé ${c.noun(p.garmentId).text} avec ${c.noun(p.otherId).text}.`,
+  DISLIKED_COMBO: (p, c) => `${cap(c.noun(p.garmentId).text)} avec ${c.noun(p.otherId).text} ne t'a pas convaincu·e jusqu'ici.`,
+  FLATTERING_NEAR_FACE: (p) => `Le ${String(p.color).toLowerCase()} près du visage fait partie de ta palette (indicatif).`,
+  OFF_PALETTE_NEAR_FACE: (p) => `Le ${String(p.color).toLowerCase()} près du visage s'éloigne un peu de ta palette (indicatif).`,
   RARELY_WORN: (p, c) => `${cap(c.noun(p.garmentId).text)} mérite${c.noun(p.garmentId).plural ? "nt" : ""} de sortir : pas ${worn(c.noun(p.garmentId))} depuis ${p.days} jours.`,
   WORN_RECENTLY: (p, c) => `${cap(c.noun(p.garmentId).text)} ${be(c.noun(p.garmentId))} ${worn(c.noun(p.garmentId))} il y a ${p.days} jour${Number(p.days) > 1 ? "s" : ""}.`,
 };

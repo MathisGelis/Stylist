@@ -5,6 +5,7 @@ import type { AiProvider } from "@/modules/ai/provider";
 import { ForbiddenError, NotFoundError } from "@/modules/garments/errors";
 import { deleteImageFiles, imageFilePath, storeImage } from "@/modules/images/service";
 import { enqueue } from "@/modules/jobs/service";
+import { recordInspiration, removeSignalsByRef } from "@/modules/profile/signals";
 
 export async function createInspiration(
   db: Db,
@@ -35,6 +36,7 @@ export async function deleteInspiration(db: Db, actorId: string, id: string, roo
   const i = await db.inspiration.findUnique({ where: { id }, include: { image: true } });
   if (!i) throw new NotFoundError();
   if (i.userId !== actorId) throw new ForbiddenError();
+  await removeSignalsByRef(db, actorId, "inspiration", id);
   await db.inspiration.delete({ where: { id } });
   await db.image.delete({ where: { id: i.imageId } });
   await deleteImageFiles(i.image, root);
@@ -61,6 +63,7 @@ export async function runInspirationAnalysis(
       db.inspirationTag.createMany({ data: tags.map((t) => ({ inspirationId: i.id, ...t })) }),
       db.inspiration.update({ where: { id: i.id }, data: { analysis: result as object, analysisStatus: "done" } }),
     ]);
+    await recordInspiration(db, i.userId, i.id);
     return { inspirationId: i.id };
   } catch (e) {
     if (opts.finalAttempt) await db.inspiration.update({ where: { id: i.id }, data: { analysisStatus: "failed" } });

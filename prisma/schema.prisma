@@ -29,6 +29,9 @@ model User {
   outfits       Outfit[]
   wearLogs      WearLog[]
   feedback      OutfitFeedback[]
+  signals       StyleSignal[]
+  colorProfile  ColorProfile?
+  wishlist      WishlistItem[]
 }
 
 model Image {
@@ -279,4 +282,64 @@ model WearLog {
   @@unique([userId, garmentId, wornOn])
   @@index([garmentId, wornOn])
   @@index([userId, wornOn])
+}
+
+/// Journal append-only du profil évolutif. `userId` est toujours la personne qui agit.
+model StyleSignal {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  source    String // questionnaire | outfit_like | outfit_dislike | outfit_worn | inspiration | manual
+  dimension String // style | color_family | color_pair | garment_pair | fit | pattern | formality
+  key       String
+  weight    Float
+  refType   String?
+  refId     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, dimension, key])
+  @@index([userId, createdAt])
+  @@index([userId, refType, refId])
+}
+
+model ColorProfile {
+  userId             String   @id
+  user               User     @relation(fields: [userId], references: [id])
+  undertone          String? // warm | cool | neutral
+  value              String? // light | medium | deep
+  chroma             String? // soft | bright
+  contrast           String? // low | medium | high
+  season             String? // une des 12 familles
+  confidence         String? // low | medium | high | manual
+  source             String? // questionnaire | photo+questionnaire | manual
+  answers            Json?
+  measurements       Json?
+  recommendedPalette Json? // surcharge manuelle : liste de hex
+  likedPalette       Json // { add: string[], remove: string[] } (familles de couleurs)
+  photoImageId       String?
+  updatedAt          DateTime @updatedAt
+}
+
+model WishlistItem {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  title            String
+  category         String?
+  subcategory      String?
+  colorHex         String?
+  colorFamily      String?
+  formality        Int?
+  warmth           Int?
+  attributes       Json?
+  imageId          String?
+  origin           String // gap_suggestion | manual | evaluation
+  versatility      Json?
+  status           String   @default("idea") // idea | wanted | bought | dropped
+  boughtGarmentId  String?
+  analysisStatus   String   @default("none") // none | pending | done | failed
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId, status])
 }

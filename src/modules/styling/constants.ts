@@ -1,6 +1,6 @@
 import type { Occasion, Slot } from "@/modules/garments/constants";
 
-export const ENGINE_VERSION = "engine.v1";
+export const ENGINE_VERSION = "engine.v2";
 
 /** Plage de formalité (1-5) attendue pour chaque occasion. */
 export const OCCASION_RULES: Record<Occasion, { formality: [number, number]; hint: string }> = {
@@ -16,16 +16,17 @@ export const OCCASION_RULES: Record<Occasion, { formality: [number, number]; hin
   home: { formality: [1, 2], hint: "À la maison." },
 };
 
-/** Poids des composantes (somme = 1). La colorimétrie s'ajoutera au Lot 3. */
+/** Poids des composantes (somme = 1). */
 export const WEIGHTS = {
-  color_harmony: 0.26,
-  formality: 0.16,
-  weather: 0.16,
-  style: 0.15,
-  affinity: 0.13,
+  color_harmony: 0.25,
+  formality: 0.15,
+  weather: 0.15,
+  style: 0.14,
+  affinity: 0.12,
   pattern: 0.06,
   silhouette: 0.05,
   novelty: 0.03,
+  colorimetry: 0.05,
 } as const;
 export type ComponentName = keyof typeof WEIGHTS;
 

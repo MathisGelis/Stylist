@@ -2,6 +2,7 @@ import type { EngineProfile } from "./types";
 
 export const EMPTY_PROFILE: EngineProfile = {
   styleWeights: {}, likedColors: [], avoidedColors: [], neverWear: [], patterns: null, fitTop: null, fitBottom: null, layering: null,
+  colorPairScores: {}, garmentPairScores: {}, formalityBias: 0, palette: null,
 };
 
 const arr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
@@ -27,5 +28,6 @@ export function profileFromQuestionnaire(answers: Record<string, unknown>): Engi
     fitTop: fit(answers.fitTop),
     fitBottom: fit(answers.fitBottom),
     layering: layering === "like" || layering === "neutral" || layering === "avoid" ? layering : null,
+    colorPairScores: {}, garmentPairScores: {}, formalityBias: 0, palette: null,
   };
 }
