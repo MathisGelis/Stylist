@@ -1,0 +1,120 @@
+# Installation et exploitation — Stylist
+
+Machine hôte : PC Linux allumé en permanence (mise en veille désactivée), 16 Go de RAM, GPU de gamme moyenne.
+Accès : uniquement via Tailscale, en HTTPS (`tailscale serve`). Rien n'est exposé sur Internet.
+
+## 1. Prérequis (Lot 0)
+
+```bash
+# Informations matérielles à reporter dans docs/DECISIONS.md
+lspci | grep -iE 'vga|3d'; nvidia-smi; free -h; lscpu | head -20
+
+# Node.js ≥ 22, outils de sauvegarde
+node -v
+sudo apt install -y sqlite3 rsync git
+
+# Ollama (service systemd officiel) et Tailscale
+curl -fsSL https://ollama.com/install.sh | sh
+curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up
+```
+
+Dans la console Tailscale : activer **MagicDNS** et **HTTPS Certificates**.
+
+Réglages Ollama (`sudo systemctl edit ollama`) :
+
+```ini
+[Service]
+Environment="OLLAMA_KEEP_ALIVE=10m"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+Environment="OLLAMA_NUM_PARALLEL=1"
+```
+
+Ollama doit rester sur `127.0.0.1:11434` (valeur par défaut) : ne jamais définir `OLLAMA_HOST` vers `0.0.0.0`.
+
+Désactiver la veille : `sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target`.
+
+## 2. Choisir le modèle IA (tâche L1-06)
+
+1. Déposer 25 à 30 photos de vos pièces dans `scripts/ai-eval/dataset/` avec un `ground-truth.json` (voir le README du dossier).
+2. Télécharger un ou deux candidats puis lancer le banc d'essai :
+
+```bash
+ollama pull qwen3-vl:8b
+npm run ai:eval -- --model qwen3-vl:8b
+```
+
+```bash
+ollama pull qwen3-vl:4b
+npm run ai:eval -- --model qwen3-vl:4b
+```
+
+3. Pendant l'essai, relever la mémoire avec `ollama ps` (la colonne PROCESSOR indique la part GPU/CPU).
+4. Retenir le plus petit modèle atteignant les cibles affichées (catégorie ≥ 90 %, sous-catégorie et motif ≥ 75 %, JSON valide 100 %), puis renseigner `AI_MODEL` dans `.env` et le consigner dans `docs/DECISIONS.md`.
+
+## 3. Installation de l'application
+
+```bash
+sudo useradd -r -m -d /opt/stylist stylist   # ou un utilisateur existant
+sudo -u stylist git clone <url du dépôt> /opt/stylist && cd /opt/stylist
+cp .env.example .env     # puis éditer
+```
+
+Variables de `.env` :
+
+| Variable | Valeur |
+|---|---|
+| `DATABASE_URL` | `file:./data/stylist.db` |
+| `DATA_DIR` | `./data` |
+| `SESSION_SECRET` | 32 caractères aléatoires minimum : `openssl rand -base64 32` |
+| `AI_PROVIDER` | `ollama` |
+| `AI_MODEL` | le modèle retenu au § 2 |
+| `OLLAMA_URL` | `http://127.0.0.1:11434` |
+| `AI_TIMEOUT_MS` | `60000` avec GPU, `180000` sur CPU |
+
+```bash
+mkdir -p data && npm ci && npx prisma migrate deploy && npm run build
+npm run user:create Prénom1 && npm run user:create Prénom2
+sudo cp deploy/stylist.service /etc/systemd/system/ && sudo systemctl enable --now stylist
+sudo tailscale serve --bg 3000
+```
+
+L'application est alors disponible sur `https://<machine>.<tailnet>.ts.net`. Sur chaque iPhone (iOS 16.4 ou plus) : ouvrir l'adresse dans Safari, puis Partager → **Sur l'écran d'accueil**.
+
+> Ne pas lancer `npm run db:seed` sur la machine hôte : il efface toutes les données (développement uniquement).
+
+## 4. Sauvegarde et restauration
+
+```bash
+sudo cp deploy/stylist-backup.{service,timer} /etc/systemd/system/
+# éditer la destination dans stylist-backup.service (idéalement un second disque)
+sudo systemctl enable --now stylist-backup.timer
+```
+
+La sauvegarde contient une copie cohérente de la base (`sqlite3 .backup`) et un miroir des images. Conservation de la base : 14 jours.
+
+Restauration sur une machine vierge :
+
+```bash
+sudo systemctl stop stylist
+cp /mnt/backup/stylist/db/stylist-AAAAMMJJ.db data/stylist.db
+rsync -a /mnt/backup/stylist/images/ data/images/
+sudo systemctl start stylist
+```
+
+**À faire une fois** : tester cette restauration sur une base vierge avant de s'y fier.
+
+## 5. Mise à jour
+
+```bash
+cd /opt/stylist && scripts/deploy.sh
+```
+
+## 6. Dépannage
+
+| Symptôme | Piste |
+|---|---|
+| Page « hors de portée » sur le téléphone | PC éteint, Tailscale déconnecté sur le téléphone, service arrêté : `systemctl status stylist` |
+| Analyses bloquées sur « Analyse… » | `systemctl status ollama`, `ollama list`, Profil → « Analyse automatique » ; relancer depuis la fiche de la pièce |
+| Photo refusée (HEIC) | Réglages iPhone → Appareil photo → Formats → **Le plus compatible** |
+| Mémoire saturée | Utiliser un modèle plus petit (4B) ; vérifier `ollama ps` |
+| Logs | `journalctl -u stylist -f` · `journalctl -u ollama -f` |

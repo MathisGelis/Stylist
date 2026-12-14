@@ -29,6 +29,9 @@ Format court : décision, raison, alternatives écartées. Statut : `proposée` 
 | D20 | Visibilité : l'autre personne ne voit que le dressing. Style, inspirations, couleurs, wishlist et historique sont privés dans l'interface ; le changement de profil reste libre | **validée** | Décision utilisateur ; confort d'usage, pas barrière de sécurité | Visibilité mutuelle |
 | D21 | PC allumé en permanence, mise en veille désactivée | **validée** | Décision utilisateur | Wake-on-LAN |
 | D22 | Deux iPhone (iOS 16.4+) : pas de Share Target, import Pinterest par capture/galerie, HEIC à tester dès L1-05 | **validée** | Contrainte plateforme | — |
+| D23 | Polices auto-hébergées via les paquets npm `@fontsource/*` (pas `next/font/google`) | **validée** | Aucun appel à Google, même au build ; fonctionne hors ligne et derrière un proxy | `next/font/google` |
+| D24 | Prisma épinglé en 7.10.1 (stable) ; la balise `latest` de npm pointe sur une RC 8. Pas de `@default` sur les champs `Json` (génère un SQL invalide en SQLite) : valeurs fournies par le code | **validée** | Stabilité | Prisma 8 RC |
+| D25 | Anti-SSRF des imports d'URL : https uniquement, `lookup` DNS filtré au moment de la connexion, 3 redirections revalidées, 20 Mo | **validée** | Les URL viennent des utilisateurs | `fetch` direct |
 
 ## Arbitrages rendus (utilisateur)
 

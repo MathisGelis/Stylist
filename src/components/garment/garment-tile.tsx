@@ -23,7 +23,7 @@ export function GarmentTile({ garment }: { garment: Tile }) {
   const unavailable = garment.availability !== "available";
 
   return (
-    <Link href={`/wardrobe/${garment.id}`} className="group block">
+    <Link href={`/wardrobe/${garment.id}`} className="group block" data-testid="garment-tile">
       <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft">
         {garment.primaryImageId && (
           // eslint-disable-next-line @next/next/no-img-element -- dérivés déjà générés (voir TECHNICAL_ARCHITECTURE § 3.5)

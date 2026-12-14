@@ -4,6 +4,7 @@ import "@fontsource/cormorant-garamond/600.css";
 import "@fontsource/instrument-sans/400.css";
 import "@fontsource/instrument-sans/500.css";
 import "@/styles/globals.css";
+import { RegisterServiceWorker } from "@/components/layout/register-sw";
 
 export const metadata: Metadata = {
   title: { default: "Stylist", template: "%s · Stylist" },
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   applicationName: "Stylist",
   appleWebApp: { capable: true, title: "Stylist", statusBarStyle: "default" },
   robots: { index: false, follow: false },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
@@ -23,7 +25,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        {children}
+        <RegisterServiceWorker />
+      </body>
     </html>
   );
 }

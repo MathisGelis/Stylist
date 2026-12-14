@@ -1,0 +1,16 @@
+[Unit]
+Description=Stylist (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+User=stylist
+WorkingDirectory=/opt/stylist
+EnvironmentFile=/opt/stylist/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm run start
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

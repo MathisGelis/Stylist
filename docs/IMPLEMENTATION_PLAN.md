@@ -4,6 +4,16 @@
 > Chaque tâche est petite (une session Claude Code), vérifiable, et se termine par : lint + typecheck + tests verts, puis un commit.
 > Notation des critères : ✅ = critère de validation vérifiable.
 
+## Avancement
+
+| Lot | État |
+|---|---|
+| Lot 0 | À faire par l'utilisateur sur la machine hôte (voir `docs/OPERATIONS.md`) |
+| Lot 1 | **Développé** (L1-01 à L1-13) sur l'IA factice. **Reste** : L1-06 choix du modèle par banc d'essai (nécessite le GPU de l'hôte), tests sur iPhone (HEIC, installation PWA), test de restauration de sauvegarde, L1-14 recette en usage réel |
+| Lots 2 à 4 | Non commencés |
+
+Tests : 86 tests unitaires et d'intégration (Vitest), 6 parcours e2e en mobile et desktop (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
+
 ## 0. Vue d'ensemble
 
 ```

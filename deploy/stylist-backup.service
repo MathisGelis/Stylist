@@ -1,0 +1,9 @@
+[Unit]
+Description=Sauvegarde de Stylist
+
+[Service]
+Type=oneshot
+User=stylist
+WorkingDirectory=/opt/stylist
+# Adapter la destination : idéalement un second disque, ex. /mnt/backup/stylist
+ExecStart=/opt/stylist/scripts/backup.sh /mnt/backup/stylist

@@ -70,6 +70,8 @@ Premium, minimaliste, éditorial (esprit COS, ARKET, The Row, sans les copier).
 
 ## État du projet
 
-Conception validée (arbitrages dans `docs/DECISIONS.md`). **Implémentation non commencée.** Prochaine étape : Lot 0 puis Lot 1 (`docs/IMPLEMENTATION_PLAN.md`).
+Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lot 1 développé** (tâches L1-01 à L1-13, voir l'avancement dans `docs/IMPLEMENTATION_PLAN.md`) ; restent L1-06 (choix du modèle sur le GPU de l'hôte), les tests sur iPhone et la recette L1-14. Prochaine étape de développement : Lot 2 (styliste quotidien). Installation sur l'hôte : `docs/OPERATIONS.md`.
 
 Décisions utilisateur à respecter : deux iPhone (pas de Share Target, HEIC à tester) · authentification = simple choix du profil, **sans PIN**, changement de profil libre · l'autre personne ne voit que le dressing (le reste est privé dans l'interface) · PC allumé en permanence · GPU de gamme moyenne (modèle à fixer par banc d'essai) · tutoiement.
+
+Pièges connus : `npm run db:seed` efface la base ciblée (dev uniquement, serveur arrêté) ; les scripts `tsx` utilisent `--conditions=react-server` à cause de `server-only` ; Prisma 7 exige `npx prisma generate` (fait au `postinstall` et au `build`) ; pas de `@default` sur les champs `Json`.
