@@ -111,11 +111,13 @@ export async function getInsights(db: Db, userId: string, today: string): Promis
   const palettes = await palettesOf(db, userId, profile);
   const occasions = await usualOccasions(db, userId);
   const contexts = buildContexts(occasions, Number(today.slice(0, 4)));
-  const { gaps, coverage } = findGaps(contexts, garments, profile);
+  const { gaps, coverage, improvable } = findGaps(contexts, garments, profile);
+  // Sans vrai manque, on cherche où le dressing offre le moins de choix.
+  const drivers = gaps.length > 0 ? gaps : improvable;
 
-  const specs = candidateSpecs(gaps, garments, palettes, new Set(dismissed));
+  const specs = candidateSpecs(drivers, garments, palettes, new Set(dismissed));
   // Évalue sur les contextes les plus pauvres d'abord (6 au plus), pour rester rapide.
-  const focus = [...new Set([...gaps.map((x) => x.context), ...contexts])].slice(0, 6);
+  const focus = [...new Set([...drivers.map((x) => x.context), ...contexts])].slice(0, 6);
   const scored = specs.map((spec) => ({ spec, v: versatilityOf(spec, garments, profile, focus, palettes, today, coverage) }))
     .filter((x) => x.v.newOutfits > 0)
     .sort((a, b) => b.v.score - a.v.score);
@@ -131,7 +133,7 @@ export async function getInsights(db: Db, userId: string, today: string): Promis
   const gapView = (g: (typeof gaps)[number]): GapView => ({ occasion: g.context.occasion, season: g.context.season, count: g.count, bottleneck: g.bottleneck });
   const suggestions: SuggestionView[] = picked.map(({ spec, v }) => {
     const slotFor = spec.category === "shoes" ? "shoes" : spec.category === "outerwear" ? "outer" : "top_bottom";
-    const g = gaps.find((x) => x.bottleneck === slotFor);
+    const g = drivers.find((x) => x.bottleneck === slotFor);
     return { key: specKey(spec), spec, title: specTitle(spec), versatility: v, forGap: g ? gapView(g) : null, examples: resolveExamples(v, spec, info) };
   });
 

@@ -151,3 +151,116 @@ test("isolation : une tenue d'Alex est introuvable pour Camille", async ({ page,
   await expect(other.locator(`a[href="${href}"]`)).toHaveCount(0);
   await ctx.close();
 });
+
+// ───────────────────────────── Lot 3 ─────────────────────────────
+test("mon style : portrait, ce que j'ai appris, « pas vraiment » écarte puis rétablit", async ({ page }) => {
+  await login(page, "Alex");
+  await expect(page.getByText(/Proposition 1 sur \d/)).toBeVisible();
+  const like = page.getByRole("button", { name: "J'aime" });
+  if ((await like.getAttribute("aria-pressed")) !== "true") await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/discover/style");
+  await expect(page.getByText(/Ton style tire vers le/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ce que j'ai appris récemment" })).toBeVisible();
+  const reject = page.getByRole("button", { name: "Pas vraiment" }).first();
+  await expect(reject).toBeVisible();
+  await reject.click();
+  await expect(page.getByText(/Éléments écartés \(\d+\)/)).toBeVisible();
+  await page.getByText(/Éléments écartés/).click();
+  await page.getByRole("button", { name: "Rétablir" }).first().click();
+  await expect(page.getByRole("button", { name: "Pas vraiment" }).first()).toBeVisible();
+});
+
+test("couleurs : résultat indicatif avec confiance et limites, deux palettes distinctes", async ({ page }) => {
+  await login(page, "Alex");
+  await page.goto("/discover/colors");
+  await expect(page.getByRole("heading", { name: "Hiver froid" })).toBeVisible();
+  await expect(page.getByText(/Confiance : moyenne/)).toBeVisible();
+  await expect(page.getByText(/pas un verdict/)).toBeVisible();
+  await expect(page.getByText("Ce qui te flatte", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ce que tu aimes", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tes alliées" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Loin du visage" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "À explorer" })).toBeVisible();
+});
+
+test("couleurs : analyse par questionnaire puis choix manuel, strictement personnels", async ({ page, browser }) => {
+  await login(page, "Camille");
+  await page.goto("/discover/colors/analysis?restart=1");
+  for (let i = 0; i < 7; i++) {
+    await expect(page.getByText(`Question ${i + 1} sur 7`)).toBeVisible();
+    await page.locator("main button").filter({ hasText: /./ }).nth(0).click();
+  }
+  await expect(page.getByRole("heading", { name: "Affiner avec une photo" })).toBeVisible();
+  await page.getByRole("button", { name: /Passer, voir mon résultat/ }).click();
+  await expect(page).toHaveURL(/\/discover\/colors$/);
+  await expect(page.getByText(/Confiance : (faible|moyenne)/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Choisir moi-même" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /Printemps clair/ }).click();
+  await expect(page.getByRole("heading", { name: "Printemps clair" })).toBeVisible();
+  await expect(page.getByText(/Confiance : choisie par toi/)).toBeVisible();
+
+  // Alex garde sa propre colorimétrie.
+  const ctx = await browser.newContext();
+  const alex = await ctx.newPage();
+  await login(alex, "Alex");
+  await alex.goto("/discover/colors");
+  await expect(alex.getByRole("heading", { name: "Hiver froid" })).toBeVisible();
+  await ctx.close();
+});
+
+test("shopping : évaluer par description, envie, achat, pièce à vérifier sans photo", async ({ page, browser }) => {
+  await login(page, "Alex");
+  await page.goto("/shopping");
+  await expect(page.getByRole("heading", { name: "À considérer" })).toBeVisible();
+
+  await page.goto("/shopping/evaluate");
+  await page.getByLabel("Catégorie").selectOption("shoes");
+  await page.getByLabel("Type").selectOption("loafers");
+  await page.getByRole("button", { name: "Marron", exact: true }).click();
+  await page.getByRole("radio", { name: "Soigné" }).click();
+  await page.getByRole("button", { name: "Évaluer" }).click();
+
+  await expect(page).toHaveURL(/\/shopping\/wishlist\/[a-z0-9]+$/);
+  await expect(page.getByRole("heading", { name: "Mocassins · Marron" })).toBeVisible();
+  await expect(page.getByText(/sur 100/).first()).toBeVisible();
+  await expect(page.getByText(/Ajouterait \d+ tenue|ne donnerait pas de nouvelle tenue/)).toBeVisible();
+  const url = page.url();
+
+  await page.getByRole("button", { name: "Ajouter à mes envies" }).click();
+  await page.goto("/shopping/wishlist");
+  await expect(page.getByRole("heading", { name: "Envies", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Mocassins · Marron/ }).first()).toBeVisible();
+
+  // Camille ne voit pas cette envie.
+  const ctx = await browser.newContext();
+  const other = await ctx.newPage();
+  await login(other, "Camille");
+  await other.goto(url);
+  await expect(other.getByRole("heading", { name: "Cette page est introuvable." })).toBeVisible();
+  await ctx.close();
+
+  await page.goto(url);
+  await page.getByRole("button", { name: "Je l'ai achetée" }).click();
+  await expect(page).toHaveURL(/\/wardrobe\/[a-z0-9]+$/);
+  await expect(page.getByText("À vérifier").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter une photo" })).toBeVisible();
+});
+
+test("inspiration : étiquettes corrigeables", async ({ page }) => {
+  await login(page, "Alex");
+  await page.goto("/discover/inspirations");
+  const buffer = await sharp({ create: { width: 300, height: 400, channels: 3, background: "#C9AE8A" } }).jpeg().toBuffer();
+  await page.getByRole("button", { name: "Ajouter une inspiration" }).click();
+  await page.locator('input[type="file"]').setInputFiles({ name: "look.jpg", mimeType: "image/jpeg", buffer });
+  await expect(page.getByText(/1 image ajoutée/)).toBeVisible();
+  await page.locator('a[href^="/discover/inspirations/"]').first().click();
+  await expect(page.getByRole("heading", { name: "Corriger ce que j'ai vu" })).toBeVisible({ timeout: 30_000 });
+  const remove = page.getByRole("button", { name: /^Retirer / }).first();
+  await expect(remove).toBeVisible();
+  const before = await page.getByRole("button", { name: /^Retirer / }).count();
+  await remove.click();
+  await expect(page.getByRole("button", { name: /^Retirer / })).toHaveCount(before - 1);
+});

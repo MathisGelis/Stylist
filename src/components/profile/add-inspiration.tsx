@@ -57,7 +57,7 @@ export function AddInspiration() {
 
   return (
     <>
-      <Button variant="quiet" onClick={() => setOpen(true)}><Plus size={20} strokeWidth={1.25} /><span className="hidden sm:inline">Ajouter</span></Button>
+      <Button variant="quiet" aria-label="Ajouter une inspiration" onClick={() => setOpen(true)}><Plus size={20} strokeWidth={1.25} /><span className="hidden sm:inline">Ajouter</span></Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Ajouter une inspiration">
         <div className="space-y-8">
           <div>

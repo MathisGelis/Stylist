@@ -70,9 +70,11 @@ Premium, minimaliste, éditorial (esprit COS, ARKET, The Row, sans les copier).
 
 ## État du projet
 
-Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lots 1 et 2 développés** (avancement détaillé dans `docs/IMPLEMENTATION_PLAN.md`). Restent : L1-06 (choix du modèle sur le GPU de l'hôte), tests sur iPhone, recettes L1-14 et L2-11, vérification de la météo en réel. Prochaine étape de développement : Lot 3 (intelligence stylistique : profil évolutif, colorimétrie, shopping). Installation sur l'hôte : `docs/OPERATIONS.md`.
+Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lots 1, 2 et 3 développés** (avancement détaillé dans `docs/IMPLEMENTATION_PLAN.md`). Restent : L1-06 (choix du modèle sur le GPU de l'hôte), tests sur iPhone, recettes L1-14, L2-11 et L3-11, vérification de la météo en réel et de la colorimétrie sur de vraies photos. Prochaine étape de développement : Lot 4 (tenues à deux, optimisation selon l'usage, finitions).
 
-Moteur de tenues : `src/modules/styling` (pur, `ENGINE_VERSION`), persistance et règles d'accès dans `src/modules/outfits` (`listWearable` est la seule source des pièces portables). Les poids et seuils sont dans `styling/constants.ts`.
+Modules clés : `styling` (moteur pur, `ENGINE_VERSION`), `outfits` (persistance, `listWearable` = seule source des pièces portables), `profile` (questionnaire, **signaux** et profil appris : `signals.ts` écrit toujours pour l'acteur, `derive.ts` pur, `engine-profile.ts` construit le profil du moteur), `colors` (OKLab, familles, 12 saisons, colorimétrie, palettes), `shopping` (manques, suggestions, score de polyvalence, envies). Poids et seuils : `styling/constants.ts`. Installation sur l'hôte : `docs/OPERATIONS.md`.
+
+Règle d'or du Lot 3 : tout signal d'apprentissage est lié à `userId = actorId`. Un test (`profile/learning.test.ts`) vérifie qu'aucun parcours (like, refus, port, inspiration, questionnaire) n'écrit chez l'autre.
 
 Décisions utilisateur à respecter : deux iPhone (pas de Share Target, HEIC à tester) · authentification = simple choix du profil, **sans PIN**, changement de profil libre · l'autre personne ne voit que le dressing (le reste est privé dans l'interface) · PC allumé en permanence · GPU de gamme moyenne (modèle à fixer par banc d'essai) · tutoiement.
 

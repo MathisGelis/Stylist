@@ -6,4 +6,5 @@ export { profileFromQuestionnaire, EMPTY_PROFILE } from "./profile";
 export { scoreOutfit, signatureOf, bodyWarmth, targetWarmth } from "./score";
 export { generateOutfits, eligibleGarments, type GenerateResult } from "./generate";
 export { evaluateOutfit, suggestSwaps, type SwapSuggestion, type Issue } from "./evaluate";
-export { explainOutfit, explainReason, pickReasons, outfitTitle, isNegative } from "./explain";
+export { explainOutfit, explainReason, pickReasons, outfitTitle, isNegative, OCCASION_PHRASE } from "./explain";
+export { pairKey } from "./pairs";

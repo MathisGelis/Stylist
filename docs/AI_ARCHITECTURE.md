@@ -191,7 +191,7 @@ type StylingContext = {
 | `colorimetry` | Pièces proches du visage (haut, couche, écharpe) dans la palette recommandée | `FLATTERING_NEAR_FACE {color}` |
 | `novelty` | Pénalité si portée récemment, bonus léger si peu portée, pénalité si la signature a déjà été proposée ou rejetée | `RARELY_WORN {garment, days: 64}` |
 
-Poids initiaux (constantes, ajustables en Lot 4) : harmonie 0,25 · formalité 0,15 · météo 0,15 · style 0,15 · affinité 0,12 · motifs 0,06 · silhouette 0,05 · colorimétrie 0,04 · nouveauté 0,03.
+Poids (`engine.v2`, constantes ajustables) : harmonie 0,25 · formalité 0,15 · météo 0,15 · style 0,14 · affinité 0,12 · motifs 0,06 · silhouette 0,05 · colorimétrie 0,05 · nouveauté 0,03.
 
 6. **Diversification** : sélection des 3 tenues finales par MMR (maximal marginal relevance). Deux tenues proposées partagent au plus une pièce principale.
 7. **Explication** : les 2 à 4 raisons au plus fort impact positif sont transformées en phrases par des gabarits français (`modules/styling/explain.ts`). Une raison négative tolérée est signalée honnêtement (« Un peu juste pour 6 °C »).

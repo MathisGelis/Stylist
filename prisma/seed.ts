@@ -10,6 +10,8 @@ import { dataDir } from "../src/lib/env";
 import { applyGarmentAnalysis } from "../src/modules/garments/analysis";
 import { confirmGarment, createGarmentFromUpload, setWearers } from "../src/modules/garments/service";
 import { createUser } from "../src/modules/users/service";
+import { completeQuestionnaire, saveAnswer } from "../src/modules/profile/service";
+import { saveColorAnswers } from "../src/modules/colors/profile-service";
 import type { GarmentAnalysisResult } from "../src/modules/ai/schemas";
 
 if (process.env.NODE_ENV === "production") throw new Error("Seed interdit en production.");
@@ -48,6 +50,11 @@ const SEEDS: Seed[] = [
   { shape: "outerwear", color: "#B98F5E", owner: 0, a: { category: "outerwear", subcategory: "trench", formality: 4, warmth: 3, seasons: ["spring", "autumn"], length: "long", styles: ["classic"] } },
   { shape: "outerwear", color: "#2B2B2B", owner: 1, a: { category: "outerwear", subcategory: "coat", formality: 4, warmth: 5, seasons: ["winter"], length: "long" } },
   { shape: "shoes", color: "#5A3A22", owner: 0, a: { category: "shoes", subcategory: "loafers", formality: 4, warmth: 2, fit: null, seasons: ["spring", "summer", "autumn"], occasions: ["work", "dinner"] } },
+  { shape: "top", color: "#1F2A44", owner: 0, a: { category: "top", subcategory: "sweater", warmth: 4, styles: ["classic", "minimalist"] } },
+  { shape: "top", color: "#B9D4EE", owner: 0, a: { category: "top", subcategory: "shirt", formality: 4, warmth: 2, styles: ["classic"], seasons: ["spring", "summer", "autumn"], occasions: ["work"] } },
+  { shape: "bottom", color: "#1F2A44", owner: 0, a: { category: "bottom", subcategory: "trousers", formality: 4, length: "long", styles: ["classic"], occasions: ["work", "dinner"] } },
+  { shape: "outerwear", color: "#2B2B2B", owner: 0, a: { category: "outerwear", subcategory: "coat", formality: 4, warmth: 5, seasons: ["winter"], length: "long", styles: ["classic", "elegant"] } },
+  { shape: "shoes", color: "#1C1C1C", owner: 0, a: { category: "shoes", subcategory: "ankle_boots", formality: 3, warmth: 3, fit: null, seasons: ["autumn", "winter", "spring"] } },
   { shape: "shoes", color: "#F4F1EA", owner: 1, shared: true, a: { category: "shoes", subcategory: "sneakers", formality: 2, warmth: 2, fit: null, seasons: ["spring", "summer", "autumn", "winter"], styles: ["casual", "sporty"] } },
 ];
 
@@ -84,6 +91,16 @@ for (const s of SEEDS) {
 // Une pièce volontairement « à vérifier » pour la démo.
 const { garmentId } = await createGarmentFromUpload(db, users[0]!.id, await photo("top", "#8A9A7B"), undefined, { analyze: false });
 await applyGarmentAnalysis(db, garmentId, base({ category: "top", subcategory: "shirt", formality: 3, confidence: { category: 0.9, subcategory: 0.45, pattern: 0.9, fit: 0.4, formality: 0.5, warmth: 0.6, seasons: 0.7, occasions: 0.7, styles: 0.7, material: 0.3 }, material_estimate: "linen?" }), { model: "seed", promptVersion: "seed", durationMs: 0 });
+
+// Profil de démonstration pour Alex : questionnaire rempli et colorimétrie estimée (Camille repart de zéro).
+const alex = users[0]!.id;
+for (const [q, v] of Object.entries({
+  styleWords: ["classic", "minimalist"], fitTop: "relaxed", fitBottom: "regular", likedColors: ["navy", "camel", "grey", "cream"], avoidedColors: ["orange"],
+  patterns: "subtle", formalityWeek: 4, formalityWeekend: 2, occasions: ["work", "everyday", "dinner"], comfort: 3, neverWear: ["shorts"],
+  accessories: ["watch", "belt"], layering: "like", shoes: ["loafers", "ankle_boots"], goals: ["color", "elegance"],
+})) await saveAnswer(db, alex, q, v);
+await completeQuestionnaire(db, alex);
+await saveColorAnswers(db, alex, { skin: "light", hair: "dark_brown", eyes: "hazel", sun: "mixed", jewelry: "silver", veins: "blue", white: "pure" });
 
 await db.aiJob.deleteMany();
 console.log(`Seed terminé : ${users.map((u) => u.name).join(", ")} · ${SEEDS.length + 1} pièces.`);

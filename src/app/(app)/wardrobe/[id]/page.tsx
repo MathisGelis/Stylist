@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { GarmentForm, type FormGarment } from "@/components/garment/garment-form";
 import { PendingRefresh } from "@/components/garment/pending-refresh";
+import { AddPhoto } from "@/components/garment/add-photo";
 import { db } from "@/lib/db";
 import { requireActor } from "@/modules/auth/service";
 import type { FieldSources } from "@/modules/garments/constants";
@@ -47,6 +48,7 @@ export default async function GarmentPage({ params }: { params: Promise<{ id: st
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
         <div className="lg:sticky lg:top-8 lg:self-start">
           <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft">
+            {!g.primaryImageId && isOwner && <div className="absolute inset-0 flex items-center justify-center"><AddPhoto garmentId={g.id} /></div>}
             {g.primaryImageId && (
               // eslint-disable-next-line @next/next/no-img-element -- dérivés déjà générés
               <img src={imageUrl(g.primaryImageId, "display")} alt="" className="absolute inset-0 h-full w-full animate-fade-in object-contain p-[6%]" />

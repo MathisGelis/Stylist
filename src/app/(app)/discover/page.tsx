@@ -4,16 +4,19 @@ import { PageHeader } from "@/components/layout/page-header";
 import { db } from "@/lib/db";
 import { requireActor } from "@/modules/auth/service";
 import { getStyleProfile } from "@/modules/profile/service";
+import { SEASON_BY_KEY, isSeasonKey } from "@/modules/colors/seasons";
 
 export const metadata = { title: "Découvrir" };
 export const dynamic = "force-dynamic";
 
 export default async function DiscoverPage() {
   const actor = await requireActor();
-  const [profile, inspirations] = await Promise.all([
+  const [profile, inspirations, color] = await Promise.all([
     getStyleProfile(db(), actor.id),
     db().inspiration.count({ where: { userId: actor.id } }),
+    db().colorProfile.findUnique({ where: { userId: actor.id }, select: { season: true } }),
   ]);
+  const colorSeason = color?.season && isSeasonKey(color.season) ? SEASON_BY_KEY[color.season].label : null;
   const sections = [
     {
       href: "/discover/style",
@@ -41,7 +44,15 @@ export default async function DiscoverPage() {
             </Link>
           </li>
         ))}
-        <li className="border-b border-stone py-8 text-ink-muted"><span className="display-m block text-ink-muted">Couleurs</span>Colorimétrie et palettes : bientôt.</li>
+        <li className="border-b border-stone">
+          <Link href="/discover/colors" className="group flex items-center justify-between gap-6 py-8">
+            <span>
+              <span className="display-m block">Couleurs</span>
+              <span className="mt-1 block text-ink-muted">{colorSeason ? `${colorSeason} · palettes et comparaison.` : "Colorimétrie indicative et palettes."}</span>
+            </span>
+            <ArrowRight size={22} strokeWidth={1.25} className="shrink-0 transition-transform duration-150 group-hover:translate-x-1" />
+          </Link>
+        </li>
       </ul>
     </>
   );

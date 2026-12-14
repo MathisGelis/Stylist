@@ -170,3 +170,12 @@ export async function reanalyzeGarment(db: Db, actorId: string, id: string) {
 export function isShared(g: { ownerId: string; wearers: { userId: string }[] }): boolean {
   return g.wearers.some((w) => w.userId !== g.ownerId);
 }
+
+/** Ajoute une photo à une pièce du propriétaire ; devient la photo principale si la pièce n'en avait pas. */
+export async function addGarmentPhoto(db: Db, actorId: string, id: string, buffer: Buffer, root?: string) {
+  const g = await requireOwned(db, actorId, id);
+  const count = await db.image.count({ where: { garmentId: id } });
+  const image = await storeImage(db, { buffer, ownerId: actorId, kind: "garment", garmentId: id, sortOrder: count }, root);
+  if (!g.primaryImageId) await db.garment.update({ where: { id }, data: { primaryImageId: image.id } });
+  return image;
+}

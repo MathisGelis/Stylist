@@ -7,7 +7,8 @@ import { db } from "@/lib/db";
 import { requireActor } from "@/modules/auth/service";
 import { FITS, STYLES, type Fit, type Style } from "@/modules/garments/constants";
 import { imageUrl } from "@/modules/images/paths";
-import { getInspiration } from "@/modules/inspirations/service";
+import { garmentsLikeInspiration, getInspiration } from "@/modules/inspirations/service";
+import { InspirationTags } from "@/components/profile/inspiration-tags";
 import type { InspirationAnalysisResult } from "@/modules/ai/schemas";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export default async function InspirationPage({ params }: { params: Promise<{ id
   const i = await getInspiration(db(), actor.id, (await params).id);
   if (!i) notFound();
   const a = i.analysis as InspirationAnalysisResult | null;
+  const like = await garmentsLikeInspiration(db(), actor.id, i.id);
 
   return (
     <>
@@ -54,7 +56,34 @@ export default async function InspirationPage({ params }: { params: Promise<{ id
               </dl>
             </>
           )}
-          <div className="mt-8"><DeleteInspiration id={i.id} /></div>
+          {i.analysisStatus !== "pending" && (
+            <section className="mt-12">
+              <h2 className="display-m mb-2">Corriger ce que j&apos;ai vu</h2>
+              <p className="mb-5 text-[14px] text-ink-muted">Ces étiquettes alimentent ton profil de style : retire ce qui est faux, ajoute ce qui manque.</p>
+              <InspirationTags id={i.id} tags={i.tags.map((t) => ({ dimension: t.dimension, key: t.key }))} />
+            </section>
+          )}
+          {like.length > 0 && (
+            <section className="mt-12">
+              <h2 className="display-m mb-5">Dans ton dressing</h2>
+              <ul className="grid grid-cols-3 gap-3">
+                {like.map((g) => (
+                  <li key={g.id}>
+                    <Link href={`/wardrobe/${g.id}`} className="block">
+                      <span className="relative block aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft">
+                        {g.imageId && (
+                          // eslint-disable-next-line @next/next/no-img-element -- dérivés déjà générés
+                          <img src={imageUrl(g.imageId, "thumb")} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-contain p-[8%]" />
+                        )}
+                      </span>
+                      <span className="mt-1 block truncate text-[13px]">{g.title}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <div className="mt-12"><DeleteInspiration id={i.id} /></div>
         </div>
       </div>
     </>

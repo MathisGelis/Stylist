@@ -10,7 +10,7 @@ const NEGATIVE: ReadonlySet<ReasonCode> = new Set<ReasonCode>([
 ]);
 export const isNegative = (code: ReasonCode) => NEGATIVE.has(code);
 
-const OCCASION_PHRASE: Record<Occasion, string> = {
+export const OCCASION_PHRASE: Record<Occasion, string> = {
   everyday: "une journée ordinaire", work: "le travail", work_formal: "un rendez-vous de travail important",
   date: "un rendez-vous", dinner: "un dîner", party: "une soirée", ceremony: "une cérémonie",
   active: "une journée active", travel: "un déplacement", home: "la maison",

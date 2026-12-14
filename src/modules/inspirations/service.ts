@@ -70,3 +70,57 @@ export async function runInspirationAnalysis(
     throw e;
   }
 }
+
+// ───────────────────────────── Étiquettes corrigeables et rapprochement ─────────────────────────────
+import { colorNameToFamily } from "@/modules/colors/names";
+import { STYLES, FITS } from "@/modules/garments/constants";
+import { garmentTitle } from "@/modules/garments/labels";
+
+type TagDimension = "style" | "fit" | "color";
+
+function validTag(dimension: string, key: string): dimension is TagDimension {
+  if (dimension === "style") return key in STYLES;
+  if (dimension === "fit") return key in FITS;
+  return dimension === "color" && key.length > 0 && key.length <= 40;
+}
+
+/** Corrige les étiquettes d'une inspiration : les signaux du profil sont recalculés, l'analyse passe en « corrigée ». */
+export async function editInspirationTag(db: Db, actorId: string, id: string, op: { action: "add" | "remove"; dimension: string; key: string }) {
+  const i = await db.inspiration.findUnique({ where: { id } });
+  if (!i) throw new NotFoundError();
+  if (i.userId !== actorId) throw new ForbiddenError();
+  if (!validTag(op.dimension, op.key)) throw new ForbiddenError("Étiquette invalide.");
+  if (op.action === "add") {
+    await db.inspirationTag.upsert({
+      where: { inspirationId_dimension_key: { inspirationId: id, dimension: op.dimension, key: op.key } },
+      create: { inspirationId: id, dimension: op.dimension, key: op.key }, update: {},
+    });
+  } else {
+    await db.inspirationTag.deleteMany({ where: { inspirationId: id, dimension: op.dimension, key: op.key } });
+  }
+  await db.inspiration.update({ where: { id }, data: { analysisStatus: "edited" } });
+  await recordInspiration(db, actorId, id);
+}
+
+/** « Dans ton dressing » : pièces de la personne qui rappellent l'inspiration (couleurs et styles communs). */
+export async function garmentsLikeInspiration(db: Db, actorId: string, id: string, limit = 6) {
+  const i = await getInspiration(db, actorId, id);
+  if (!i) return [];
+  const families = new Set(i.tags.filter((t) => t.dimension === "color").map((t) => colorNameToFamily(t.key)).filter((f): f is NonNullable<typeof f> => !!f));
+  const styles = new Set(i.tags.filter((t) => t.dimension === "style").map((t) => t.key));
+  if (families.size === 0 && styles.size === 0) return [];
+  const rows = await db.garment.findMany({
+    where: { archivedAt: null, category: { not: null }, status: { in: ["to_review", "ready"] }, wearers: { some: { userId: actorId } } },
+    include: { colors: { orderBy: { rank: "asc" }, take: 1 }, styles: true },
+  });
+  return rows
+    .map((g) => {
+      const colorHit = g.colors[0] && families.has(g.colors[0].family as never) ? 2 : 0;
+      const styleHit = g.styles.filter((s) => styles.has(s.value)).length;
+      return { g, score: colorHit + styleHit };
+    })
+    .filter((x) => x.score >= 2 || (x.score >= 1 && families.size === 0))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ g }) => ({ id: g.id, title: garmentTitle(g), imageId: g.primaryImageId }));
+}

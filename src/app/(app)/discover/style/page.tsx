@@ -1,23 +1,39 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { PageHeader } from "@/components/layout/page-header";
-import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
+import { LearnedList } from "@/components/profile/learned-list";
+import { ButtonLink } from "@/components/ui/button";
 import { db } from "@/lib/db";
 import { requireActor } from "@/modules/auth/service";
 import { COLOR_FAMILY_HEX, type ColorFamily } from "@/modules/garments/constants";
+import { describeLearned } from "@/modules/profile/derive";
+import { portraitOf } from "@/modules/profile/portrait";
 import { QUESTIONS, labelFor } from "@/modules/profile/questionnaire";
 import { getStyleProfile } from "@/modules/profile/service";
+import { getLearning } from "@/modules/profile/signals";
 
 export const metadata = { title: "Mon style" };
 export const dynamic = "force-dynamic";
 
+const Swatch = ({ family, size = 28 }: { family: ColorFamily; size?: number }) => (
+  <span className="inline-block rounded-full border border-stone" style={{ background: COLOR_FAMILY_HEX[family], width: size, height: size }} />
+);
+
 export default async function StylePage() {
   const actor = await requireActor();
-  const { answers, questionnaireCompletedAt } = await getStyleProfile(db(), actor.id);
+  const [style, { derived, ignored }] = await Promise.all([getStyleProfile(db(), actor.id), getLearning(db(), actor.id)]);
+  const { answers, questionnaireCompletedAt } = style;
   const answered = QUESTIONS.filter((q) => {
     const v = answers[q.id];
     return v !== undefined && v !== "" && !(Array.isArray(v) && v.length === 0);
+  });
+  const portrait = portraitOf(derived, answers);
+  const learned = derived.recent.map((l) => ({ dimension: l.dimension, key: l.key, text: describeLearned(l) }));
+  const ignoredItems = [...ignored].map((id) => {
+    const [dimension, ...rest] = id.split(":");
+    const key = rest.join(":");
+    return { id, text: describeLearned({ dimension: dimension!, key, direction: "up", strength: 1 }) };
   });
 
   return (
@@ -26,35 +42,79 @@ export default async function StylePage() {
       <PageHeader
         eyebrow="Découvrir"
         title="Mon style"
-        subtitle={questionnaireCompletedAt ? "Tes réponses au questionnaire. Le portrait se précisera avec tes tenues et tes inspirations." : undefined}
-        actions={answered.length > 0 && <ButtonLink href="/discover/style/questionnaire?restart=1" variant="quiet">Modifier</ButtonLink>}
+        actions={answered.length > 0 && <ButtonLink href="/discover/style/questionnaire?restart=1" variant="quiet">Modifier mes réponses</ButtonLink>}
       />
-      {answered.length === 0 ? (
+
+      {answered.length === 0 && !portrait ? (
         <EmptyState title="Dis-moi comment tu t'habilles." text="Une quinzaine de questions, quelques minutes, modifiables à tout moment." action={{ label: "Commencer", href: "/discover/style/questionnaire" }} />
       ) : (
-        <>
-          {!questionnaireCompletedAt && (
-            <p className="mb-8">Questionnaire en cours. <Link href="/discover/style/questionnaire" className="text-olive-deep underline underline-offset-4">Reprendre</Link></p>
+        <div className="space-y-16">
+          {!questionnaireCompletedAt && <p>{answered.length === 0 ? "Tu n'as pas encore répondu au questionnaire." : "Questionnaire en cours."} <Link href="/discover/style/questionnaire" className="text-olive-deep underline underline-offset-4">{answered.length === 0 ? "Commencer" : "Reprendre"}</Link></p>}
+
+          {portrait && (
+            <section className="max-w-2xl">
+              <p className="display-m leading-snug">{portrait.text}</p>
+              <p className="mt-4 text-[13px] text-ink-muted">Construit à partir de tes réponses, de tes tenues aimées ou portées et de tes inspirations. Il évolue avec toi.</p>
+            </section>
           )}
-          <dl className="max-w-2xl">
-            {answered.map((q) => {
-              const v = answers[q.id]!;
-              const swatches = q.kind === "multi" && q.display === "swatches";
-              return (
-                <div key={q.id} className="grid gap-2 border-b border-stone py-5 sm:grid-cols-[220px_1fr] sm:gap-8">
-                  <dt className="label text-ink-muted">{q.title}</dt>
-                  <dd>
-                    {swatches && Array.isArray(v) ? (
-                      <ul className="flex flex-wrap gap-2">
-                        {v.map((k) => <li key={k} title={labelFor(q, [k])} className="h-7 w-7 rounded-full border border-stone" style={{ background: COLOR_FAMILY_HEX[k as ColorFamily] }} />)}
-                      </ul>
-                    ) : labelFor(q, v)}
-                  </dd>
+
+          {portrait && (portrait.styles.length > 0 || portrait.pairs.length > 0 || portrait.colors.length > 0) && (
+            <section className="grid gap-10 md:grid-cols-3">
+              {portrait.styles.length > 0 && (
+                <div>
+                  <h2 className="label mb-3 font-sans text-ink-muted">Styles dominants</h2>
+                  <p className="text-[17px]">{portrait.styles.map((s) => s.label).join(" · ")}</p>
                 </div>
-              );
-            })}
-          </dl>
-        </>
+              )}
+              {portrait.colors.length > 0 && (
+                <div>
+                  <h2 className="label mb-3 font-sans text-ink-muted">Couleurs préférées</h2>
+                  <ul className="flex flex-wrap gap-2">{portrait.colors.map((c) => <li key={c.family} title={c.label}><Swatch family={c.family} size={32} /></li>)}</ul>
+                </div>
+              )}
+              {portrait.pairs.length > 0 && (
+                <div>
+                  <h2 className="label mb-3 font-sans text-ink-muted">Associations</h2>
+                  <ul className="space-y-2">
+                    {portrait.pairs.map((p) => (
+                      <li key={p.label} className="flex items-center gap-3">
+                        <span className="flex"><Swatch family={p.a} size={24} /><span className="-ml-2"><Swatch family={p.b} size={24} /></span></span>
+                        <span className="text-[15px]">{p.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
+
+          <section>
+            <h2 className="display-m mb-4">Ce que j&apos;ai appris récemment</h2>
+            <LearnedList items={learned} ignored={ignoredItems} />
+          </section>
+
+          {answered.length > 0 && <section>
+            <details>
+              <summary className="display-m cursor-pointer list-none">Mes réponses au questionnaire</summary>
+              <dl className="mt-6 max-w-2xl">
+                {answered.map((q) => {
+                  const v = answers[q.id]!;
+                  const swatches = q.kind === "multi" && q.display === "swatches";
+                  return (
+                    <div key={q.id} className="grid gap-2 border-b border-stone py-4 sm:grid-cols-[220px_1fr] sm:gap-8">
+                      <dt className="label text-ink-muted">{q.title}</dt>
+                      <dd>
+                        {swatches && Array.isArray(v) ? (
+                          <ul className="flex flex-wrap gap-2">{v.map((k) => <li key={k} title={labelFor(q, [k])}><Swatch family={k as ColorFamily} size={24} /></li>)}</ul>
+                        ) : labelFor(q, v)}
+                      </dd>
+                    </div>
+                  );
+                })}
+              </dl>
+            </details>
+          </section>}
+        </div>
       )}
     </>
   );

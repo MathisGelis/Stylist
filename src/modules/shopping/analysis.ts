@@ -53,19 +53,21 @@ export function bottleneckOf(c: Context, garments: EngineGarment[], profile: Eng
 
 export type Gap = { context: Context; count: number; bottleneck: Bottleneck; bottleneckCount: number };
 
-export function findGaps(contexts: Context[], garments: EngineGarment[], profile: EngineProfile, limit = 6): { gaps: Gap[]; coverage: Map<Context, number> } {
+export function findGaps(contexts: Context[], garments: EngineGarment[], profile: EngineProfile, limit = 6): { gaps: Gap[]; coverage: Map<Context, number>; improvable: Gap[] } {
   const coverage = new Map<Context, number>();
   const gaps: Gap[] = [];
+  const improvable: Gap[] = [];
   for (const c of contexts) {
     const count = coverageOf(c, garments, profile);
     coverage.set(c, count);
-    if (count <= 3) {
-      const b = bottleneckOf(c, garments, profile);
-      gaps.push({ context: c, count, bottleneck: b.slot, bottleneckCount: b.count });
-    }
+    const b = bottleneckOf(c, garments, profile);
+    const row = { context: c, count, bottleneck: b.slot, bottleneckCount: b.count };
+    if (count <= 3) gaps.push(row);
+    else if (count < 7) improvable.push(row); // pas un manque, mais de la marge pour plus de choix
   }
   gaps.sort((a, b) => b.context.weight * (4 - b.count) - a.context.weight * (4 - a.count));
-  return { gaps: gaps.slice(0, limit), coverage };
+  improvable.sort((a, b) => a.count - b.count || b.context.weight - a.context.weight);
+  return { gaps: gaps.slice(0, limit), coverage, improvable: improvable.slice(0, 3) };
 }
 
 // ───────────────────────────── Candidats ─────────────────────────────
