@@ -23,7 +23,7 @@ const FULL = {
 export type GarmentFull = NonNullable<Awaited<ReturnType<typeof getGarment>>>;
 
 /** Crée une pièce « draft » à partir d'une photo : stockage, couleurs mesurées, job d'analyse. */
-export async function createGarmentFromUpload(db: Db, actorId: string, buffer: Buffer, root?: string) {
+export async function createGarmentFromUpload(db: Db, actorId: string, buffer: Buffer, root?: string, opts: { analyze?: boolean } = {}) {
   const garment = await db.garment.create({
     data: {
       ownerId: actorId,
@@ -47,6 +47,7 @@ export async function createGarmentFromUpload(db: Db, actorId: string, buffer: B
         },
       },
     });
+    if (opts.analyze === false) return { garmentId: garment.id, jobId: null };
     const job = await enqueue(db, { userId: actorId, type: "garment_analysis", payload: { garmentId: garment.id, imageId: image.id } });
     return { garmentId: garment.id, jobId: job.id };
   } catch (e) {

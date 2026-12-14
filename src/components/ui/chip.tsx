@@ -26,3 +26,19 @@ export function ChipRow({ children, className }: { children: React.ReactNode; cl
     </div>
   );
 }
+
+import Link from "next/link";
+
+export function ChipLink({ selected, className, ...props }: React.ComponentProps<typeof Link> & { selected?: boolean }) {
+  return (
+    <Link
+      aria-current={selected ? "true" : undefined}
+      className={cn(
+        "label inline-flex h-8 shrink-0 items-center rounded-full px-4 transition-colors duration-150",
+        selected ? "bg-ink text-ivory" : "bg-stone-soft text-ink hover:bg-stone",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

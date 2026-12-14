@@ -34,7 +34,7 @@ export class MockAiProvider implements AiProvider {
     return { result, model: "mock", promptVersion: "mock", durationMs: 5 };
   }
 
-  async analyzeInspiration(_input: { imagePath: string }) {
+  async analyzeInspiration() {
     const result: InspirationAnalysisResult = {
       styles: ["minimalist", "classic"],
       silhouette: "Long coat over a slim base, straight trousers",

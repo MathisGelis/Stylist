@@ -122,3 +122,40 @@ describe("validation", () => {
     expect(garmentPatchSchema.safeParse({ category: "bottom", subcategory: "jeans" }).success).toBe(true);
   });
 });
+
+describe("listGarments", () => {
+  it("filtre par portée, couleur, catégorie et à vérifier", async () => {
+    const { listGarments } = await import("./list");
+    const own = await createGarmentFromUpload(t.db, a, photo, root);
+    await applyGarmentAnalysis(t.db, own.garmentId, analysis({ category: "top", subcategory: "sweater" }), meta);
+    const theirs = await createGarmentFromUpload(t.db, b, photo, root);
+    await applyGarmentAnalysis(t.db, theirs.garmentId, analysis({ category: "bottom", subcategory: "jeans" }), meta);
+
+    const ctx = { actorId: a, otherId: b, today: "2026-12-14", wornThresholdDays: 90 };
+    const mine = await listGarments(t.db, { scope: "mine", category: "top", color: "navy", toReview: true }, ctx);
+    expect(mine.map((g) => g.id)).toContain(own.garmentId);
+    expect(mine.every((g) => g.ownerId === a)).toBe(true);
+
+    const theirsList = await listGarments(t.db, { scope: "theirs" }, ctx);
+    expect(theirsList.every((g) => g.ownerId === b)).toBe(true);
+
+    // « Ce que je peux porter » n'inclut pas une pièce de l'autre non partagée.
+    const wearable = await listGarments(t.db, { scope: "wearable" }, ctx);
+    expect(wearable.map((g) => g.id)).not.toContain(theirs.garmentId);
+    await setWearers(t.db, b, theirs.garmentId, [b, a]);
+    expect((await listGarments(t.db, { scope: "wearable" }, ctx)).map((g) => g.id)).toContain(theirs.garmentId);
+  });
+
+  it("détecte les pièces peu portées", async () => {
+    const { listGarments } = await import("./list");
+    const g = await createGarmentFromUpload(t.db, a, photo, root);
+    await applyGarmentAnalysis(t.db, g.garmentId, analysis(), meta);
+    const ctx = { actorId: a, otherId: b, today: "2026-12-14", wornThresholdDays: 90 };
+    // Trop récente (< 30 jours) : pas « peu portée ».
+    expect((await listGarments(t.db, { scope: "mine", rarelyWorn: true }, ctx)).map((x) => x.id)).not.toContain(g.garmentId);
+    await t.db.garment.update({ where: { id: g.garmentId }, data: { createdAt: new Date(Date.now() - 60 * 86_400_000) } });
+    expect((await listGarments(t.db, { scope: "mine", rarelyWorn: true }, ctx)).map((x) => x.id)).toContain(g.garmentId);
+    await t.db.garment.update({ where: { id: g.garmentId }, data: { lastWornOn: "2026-12-10" } });
+    expect((await listGarments(t.db, { scope: "mine", rarelyWorn: true }, ctx)).map((x) => x.id)).not.toContain(g.garmentId);
+  });
+});
