@@ -24,7 +24,7 @@ export function GarmentTile({ garment }: { garment: Tile }) {
 
   return (
     <Link href={`/wardrobe/${garment.id}`} className="group block" data-testid="garment-tile">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft" style={{ viewTransitionName: `garment-${garment.id}` }}>
         {garment.primaryImageId && (
           // eslint-disable-next-line @next/next/no-img-element -- dérivés déjà générés (voir TECHNICAL_ARCHITECTURE § 3.5)
           <img

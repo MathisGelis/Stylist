@@ -58,11 +58,12 @@ export function OutfitBoard({
         </div>
         <p className="label mt-2 text-ink-muted">{SLOT_LABELS[i.slot as Slot] ?? i.slot}</p>
         <p className="truncate text-[14px] leading-snug">{i.title}</p>
+        {onSelect && <span className="sr-only">, remplacer</span>}
       </>
     );
     const cls = cn("group flex w-full flex-col text-left", !big && "md:h-full");
     return onSelect ? (
-      <button type="button" onClick={() => onSelect(i)} className={cls} aria-label={`Remplacer : ${i.title}`}>{inner}</button>
+      <button type="button" onClick={() => onSelect(i)} className={cls}>{inner}</button>
     ) : (
       <div className={cls}>{inner}</div>
     );

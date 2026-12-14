@@ -47,7 +47,7 @@ export default async function GarmentPage({ params }: { params: Promise<{ id: st
       <Link href="/wardrobe" className="label mb-6 inline-flex items-center gap-1 text-ink-muted hover:text-ink"><ChevronLeft size={16} strokeWidth={1.5} />Dressing</Link>
       <div className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20">
         <div className="lg:sticky lg:top-8 lg:self-start">
-          <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-stone-soft" style={{ viewTransitionName: `garment-${g.id}` }}>
             {!g.primaryImageId && isOwner && <div className="absolute inset-0 flex items-center justify-center"><AddPhoto garmentId={g.id} /></div>}
             {g.primaryImageId && (
               // eslint-disable-next-line @next/next/no-img-element -- dérivés déjà générés

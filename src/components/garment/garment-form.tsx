@@ -154,31 +154,31 @@ export function GarmentForm({ garment, canEdit, canSetAvailability, actorId, oth
 
       <div className="grid gap-6 sm:grid-cols-2">
         <Block label="Catégorie" badge={badge("category")}>
-          <select className={selectCls} disabled={!canEdit} value={v.category ?? ""} onChange={(e) => save({ category: e.target.value, subcategory: null }, ["category", "subcategory"])}>
+          <select aria-label="Catégorie" className={selectCls} disabled={!canEdit} value={v.category ?? ""} onChange={(e) => save({ category: e.target.value, subcategory: null }, ["category", "subcategory"])}>
             <option value="" disabled>Choisir</option>
             {entries(CATEGORIES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Block>
         <Block label="Type" badge={badge("subcategory")}>
-          <select className={selectCls} disabled={!canEdit || subOptions.length === 0} value={v.subcategory ?? ""} onChange={(e) => save({ subcategory: e.target.value || null }, ["subcategory"])}>
+          <select aria-label="Type" className={selectCls} disabled={!canEdit || subOptions.length === 0} value={v.subcategory ?? ""} onChange={(e) => save({ subcategory: e.target.value || null }, ["subcategory"])}>
             <option value="">—</option>
             {subOptions.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Block>
         <Block label="Motif" badge={badge("pattern")}>
-          <select className={selectCls} disabled={!canEdit} value={v.pattern ?? ""} onChange={(e) => save({ pattern: e.target.value || null }, ["pattern"])}>
+          <select aria-label="Motif" className={selectCls} disabled={!canEdit} value={v.pattern ?? ""} onChange={(e) => save({ pattern: e.target.value || null }, ["pattern"])}>
             <option value="">—</option>
             {entries(PATTERNS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Block>
         <Block label="Coupe" badge={badge("fit")}>
-          <select className={selectCls} disabled={!canEdit} value={v.fit ?? ""} onChange={(e) => save({ fit: e.target.value || null }, ["fit"])}>
+          <select aria-label="Coupe" className={selectCls} disabled={!canEdit} value={v.fit ?? ""} onChange={(e) => save({ fit: e.target.value || null }, ["fit"])}>
             <option value="">—</option>
             {entries(FITS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
         </Block>
         <Block label="Longueur" badge={badge("length")}>
-          <select className={selectCls} disabled={!canEdit} value={v.length ?? ""} onChange={(e) => save({ length: e.target.value || null }, ["length"])}>
+          <select aria-label="Longueur" className={selectCls} disabled={!canEdit} value={v.length ?? ""} onChange={(e) => save({ length: e.target.value || null }, ["length"])}>
             <option value="">—</option>
             {entries(LENGTHS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
@@ -235,16 +235,16 @@ export function GarmentForm({ garment, canEdit, canSetAvailability, actorId, oth
         {v.materialEstimate && !v.materialLabel && (
           <p className="mb-2 text-[14px] text-ink-muted">Matière estimée : {v.materialEstimate.replace(/\?*$/, "")} ? <span className="block text-[13px]">Impossible à confirmer sur une photo : vérifie l&apos;étiquette.</span></p>
         )}
-        <input className={inputCls} disabled={!canEdit} placeholder="Composition (étiquette)" defaultValue={v.materialLabel ?? ""} maxLength={80}
+        <input aria-label="Composition (étiquette)" className={inputCls} disabled={!canEdit} placeholder="Composition (étiquette)" defaultValue={v.materialLabel ?? ""} maxLength={80}
           onBlur={(e) => e.target.value !== (v.materialLabel ?? "") && save({ materialLabel: e.target.value || null }, [])} />
       </Block>
 
       <div className="grid gap-6 sm:grid-cols-3">
-        <Block label="Marque"><input className={inputCls} disabled={!canEdit} defaultValue={v.brand ?? ""} maxLength={60} onBlur={(e) => e.target.value !== (v.brand ?? "") && save({ brand: e.target.value || null }, [])} /></Block>
-        <Block label="Taille"><input className={inputCls} disabled={!canEdit} defaultValue={v.size ?? ""} maxLength={20} onBlur={(e) => e.target.value !== (v.size ?? "") && save({ size: e.target.value || null }, [])} /></Block>
+        <Block label="Marque"><input aria-label="Marque" className={inputCls} disabled={!canEdit} defaultValue={v.brand ?? ""} maxLength={60} onBlur={(e) => e.target.value !== (v.brand ?? "") && save({ brand: e.target.value || null }, [])} /></Block>
+        <Block label="Taille"><input aria-label="Taille" className={inputCls} disabled={!canEdit} defaultValue={v.size ?? ""} maxLength={20} onBlur={(e) => e.target.value !== (v.size ?? "") && save({ size: e.target.value || null }, [])} /></Block>
       </div>
       <Block label="Notes">
-        <textarea className={cn(inputCls, "h-24 py-2")} disabled={!canEdit} defaultValue={v.notes ?? ""} maxLength={500} onBlur={(e) => e.target.value !== (v.notes ?? "") && save({ notes: e.target.value || null }, [])} />
+        <textarea aria-label="Notes" className={cn(inputCls, "h-24 py-2")} disabled={!canEdit} defaultValue={v.notes ?? ""} maxLength={500} onBlur={(e) => e.target.value !== (v.notes ?? "") && save({ notes: e.target.value || null }, [])} />
       </Block>
 
       {canSetAvailability && (

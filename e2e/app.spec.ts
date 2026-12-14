@@ -94,7 +94,7 @@ test("accueil : trois tenues expliquées, j'aime, remplacer une pièce, porter p
   await expect(page.getByRole("button", { name: "J'aime" })).toHaveAttribute("aria-pressed", "false");
 
   // Remplacer la pièce principale : une alternative est proposée avec sa raison
-  await page.getByRole("button", { name: /^Remplacer :/ }).first().click();
+  await page.getByRole("button", { name: /remplacer$/ }).first().click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByRole("heading", { name: /Remplacer/ })).toBeVisible();
   await expect(sheet.locator("button").nth(1)).toBeVisible({ timeout: 10_000 });
@@ -263,4 +263,53 @@ test("inspiration : étiquettes corrigeables", async ({ page }) => {
   const before = await page.getByRole("button", { name: /^Retirer / }).count();
   await remove.click();
   await expect(page.getByRole("button", { name: /^Retirer / })).toHaveCount(before - 1);
+});
+
+// ───────────────────────────── Lot 4 ─────────────────────────────
+test("tenue à deux : duo expliqué, avis sur le duo, l'autre le retrouve depuis son profil", async ({ page, browser }) => {
+  await login(page, "Alex");
+  await page.goto("/couple");
+  await expect(page.getByRole("heading", { name: "Tenue à deux", level: 1 })).toBeVisible();
+  await expect(page.getByText(/Duo 1 sur \d/)).toBeVisible();
+  await expect(page.locator("article header p.font-serif")).not.toBeEmpty();
+  await expect(page.getByRole("region", { name: "Ta tenue" })).toBeVisible();
+  const partner = page.getByRole("region", { name: /Tenue de Camille/ });
+  await expect(partner).toBeVisible();
+  // La tenue de l'autre est en lecture seule : aucune action sur elle.
+  await expect(partner.getByRole("button", { name: "Je la porte" })).toHaveCount(0);
+  await expect(partner.getByRole("button", { name: /remplacer/ })).toHaveCount(0);
+
+  const like = page.getByRole("button", { name: "J'aime ce duo" });
+  if ((await like.getAttribute("aria-pressed")) !== "true") await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /Enregistrer le duo|Duo enregistré/ }).first().click();
+
+  const ctx = await browser.newContext();
+  const other = await ctx.newPage();
+  await login(other, "Camille");
+  const banner = other.getByRole("link", { name: /Alex t'a proposé/ });
+  await expect(banner).toBeVisible();
+  await banner.click();
+  await expect(other.getByRole("region", { name: "Ta tenue" })).toBeVisible();
+  await expect(other.getByRole("region", { name: /Tenue de Alex/ })).toBeVisible();
+  // Son propre avis sur le duo est indépendant de celui d'Alex.
+  await expect(other.getByRole("button", { name: "J'aime ce duo" })).toHaveAttribute("aria-pressed", "false");
+  await ctx.close();
+});
+
+test("« ce qui marche pour toi » et raccourcis clavier", async ({ page }) => {
+  await login(page, "Alex");
+  await page.goto("/discover/style");
+  await expect(page.getByRole("heading", { name: "Ce qui marche pour toi" })).toBeVisible();
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.keyboard.press("g");
+  await page.keyboard.press("w");
+  await expect(page).toHaveURL(/\/wardrobe$/);
+  await expect(page.getByRole("textbox", { name: "Rechercher" })).toBeVisible();
+  await page.keyboard.press("/");
+  await expect(page.getByRole("textbox", { name: "Rechercher" })).toBeFocused();
+  await page.locator("body").click({ position: { x: 5, y: 5 } });
+  await page.keyboard.press("?");
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Raccourcis clavier" })).toBeVisible();
 });

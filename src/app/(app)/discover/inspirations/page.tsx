@@ -26,9 +26,9 @@ export default async function InspirationsPage() {
         </section>
       ) : (
         <ul className="columns-2 gap-3 md:columns-3 md:gap-4 lg:columns-4">
-          {items.map((i) => (
+          {items.map((i, n) => (
             <li key={i.id} className="mb-3 break-inside-avoid md:mb-4">
-              <Link href={`/discover/inspirations/${i.id}`} className="relative block overflow-hidden rounded-sm bg-stone-soft">
+              <Link href={`/discover/inspirations/${i.id}`} aria-label={`Inspiration ${items.length - n}`} className="relative block overflow-hidden rounded-sm bg-stone-soft">
                 {/* eslint-disable-next-line @next/next/no-img-element -- dérivés déjà générés */}
                 <img src={imageUrl(i.imageId, "thumb")} alt="" loading="lazy" width={i.image.width} height={i.image.height} className="h-auto w-full animate-fade-in" />
                 {i.analysisStatus === "pending" && <span className="label absolute inset-x-0 bottom-0 bg-ivory/90 px-3 py-1.5 text-ink-muted">Analyse…</span>}

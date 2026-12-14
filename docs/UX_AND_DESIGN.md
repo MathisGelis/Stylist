@@ -286,3 +286,11 @@ Liste éditoriale sobre : Mon compte (nom, avatar) · Météo (ville) · Préfé
 `AppShell`, `BottomNav`, `TopNav`, `PageHeader` (titre serif + sous-titre), `Chip`, `ChipRow`, `Sheet`, `GarmentTile`, `GarmentGrid`, `GarmentField` (valeur + provenance + édition sur place), `ColorSwatch`, `ColorPicker` (nuancier + pipette), `OutfitBoard` (planche éditoriale responsive), `OutfitActions`, `ExplanationText`, `SwapSheet`, `WeatherLine`, `OccasionPicker`, `EmptyState` (titre serif, texte, action, illustration en trait), `ConfidenceNote`, `JobProgress`, `QuestionStep`, `PaletteCompare`, `Toast`.
 
 Chaque composant est développé avec ses états (chargement, vide, erreur) et vérifié sur mobile (390 px) et desktop (1440 px) via des captures Playwright.
+
+
+## Addendum (Lot 4)
+
+- **Tenue à deux** (`/couple`) : titre du duo en serif, explication du duo en serif italique, puis deux colonnes « Toi » (tenue interactive, remplaçable) et le prénom de l'autre (tenue en lecture seule, avec la mention qu'elle réagit depuis son propre profil). Actions sur le duo séparées de celles sur sa propre tenue. L'autre personne est prévenue par un bandeau discret sur son accueil.
+- **Raccourcis clavier (bureau)** : `g` puis `h`, `w`, `d`, `s`, `p`, `c`, `j` pour naviguer ; `/` pour chercher dans le dressing ; `?` pour l'aide ; flèches pour passer d'une proposition à l'autre. Lien d'évitement « Aller au contenu ».
+- **Transitions** : fondu de page de 250 ms, et la photo d'une pièce glisse de la vignette à la fiche (View Transitions) ; désactivées avec `prefers-reduced-motion`.
+- Mode sombre : non réalisé (voir D40).

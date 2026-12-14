@@ -82,7 +82,7 @@ export function ColorFlow({ initialAnswers, startIndex }: { initialAnswers: Colo
 
   return (
     <div className="mx-auto max-w-xl">
-      <div className="mb-10 h-px bg-stone" role="progressbar" aria-valuemin={0} aria-valuemax={total + 1} aria-valuenow={Math.min(index + 1, total + 1)}>
+      <div className="mb-10 h-px bg-stone" role="progressbar" aria-label="Progression" aria-valuemin={0} aria-valuemax={total + 1} aria-valuenow={Math.min(index + 1, total + 1)}>
         <div className="h-px bg-ink transition-all duration-[400ms]" style={{ width: `${(Math.min(index + 1, total + 1) / (total + 1)) * 100}%` }} />
       </div>
 

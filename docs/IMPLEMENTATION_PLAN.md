@@ -12,9 +12,9 @@
 | Lot 1 | **Développé** (L1-01 à L1-13) sur l'IA factice. **Reste** : L1-06 choix du modèle par banc d'essai (nécessite le GPU de l'hôte), tests sur iPhone (HEIC, installation PWA), test de restauration de sauvegarde, L1-14 recette en usage réel |
 | Lot 2 | **Développé** (L2-01 à L2-10). **Reste** : météo à vérifier en réel (Open-Meteo n'est pas joignable depuis l'environnement de développement : testée sur réponses simulées), et L2-11 recette en usage réel (deux semaines, réglage des poids dans `src/modules/styling/constants.ts`) |
 | Lot 3 | **Développé** (L3-01 à L3-10). **Reste** : L3-11 recette en usage réel ; la colorimétrie par photo n'est validée que sur des images synthétiques (à essayer sur de vraies photos, à plusieurs éclairages) ; le portrait de style est généré par gabarits (le LLM optionnel n'est pas branché) |
-| Lot 4 | Non commencé |
+| Lot 4 | **Développé** (L4-01, L4-02, L4-04, L4-05). **Non réalisé** : L4-03 détourage (décision D38). **Reste** : recette en usage réel (réglage des poids du duo et de l'optimisation, validation de D36), tests sur iPhone |
 
-Tests : 208 tests unitaires et d'intégration (Vitest), 15 parcours e2e en mobile et desktop (30 exécutions) (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
+Tests : 248 tests unitaires et d'intégration (Vitest), 20 parcours e2e en mobile et desktop dont l'audit d'accessibilité axe sur tous les écrans (40 exécutions) (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
 
 ## 0. Vue d'ensemble
 

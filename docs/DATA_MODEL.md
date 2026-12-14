@@ -449,3 +449,8 @@ Le schéma complet est écrit au fil des lots : seules les tables nécessaires a
 - Une migration Prisma par tâche qui modifie le schéma, nommée de façon explicite (`add_outfits`, `add_style_signals`…).
 - La taxonomie (constantes TypeScript) peut évoluer sans migration. Retirer une valeur demande un script de remappage (`scripts/migrations/`).
 - `engineVersion` et `promptVersion` permettent de recalculer ou de comparer sans perdre l'historique.
+
+
+## Addendum (Lots 3 et 4)
+
+Tables ajoutées : `StyleSignal`, `ColorProfile`, `WishlistItem` (Lot 3) ; `CouplePairing` (A = personne qui a généré le duo, B = l'autre ; chaque tenue est un `Outfit` d'origine `couple` appartenant à la personne qui la porte) et `PairFeedback` (Lot 4). Les suggestions écartées et l'état « Adapter à mon usage » sont dans `StyleProfile.pinned` (`dismissedSuggestions`, `ignored`, `usageOff`). Voir `prisma/schema.prisma` pour le schéma exact.

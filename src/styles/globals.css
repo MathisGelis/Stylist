@@ -32,6 +32,29 @@
   }
 }
 
+/* Transitions de page (navigation entre documents) : fondu discret ; les photos de pièces glissent de la vignette à la fiche. */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 250ms;
+    animation-timing-function: var(--ease-soft);
+  }
+  ::view-transition-group(*) {
+    animation-duration: 350ms;
+    animation-timing-function: var(--ease-soft);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
 @layer base {
   html {
     background: var(--color-ivory);

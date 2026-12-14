@@ -51,7 +51,7 @@ export function QuestionFlow({ initialAnswers, startIndex }: { initialAnswers: A
 
   return (
     <div className="mx-auto max-w-xl">
-      <div className="mb-10 h-px bg-stone" role="progressbar" aria-valuemin={0} aria-valuemax={QUESTIONS.length} aria-valuenow={index + 1}>
+      <div className="mb-10 h-px bg-stone" role="progressbar" aria-label="Progression" aria-valuemin={0} aria-valuemax={QUESTIONS.length} aria-valuenow={index + 1}>
         <div className="h-px bg-ink transition-all duration-[400ms]" style={{ width: `${((index + 1) / QUESTIONS.length) * 100}%` }} />
       </div>
       <p className="label mb-4 text-ink-muted">Question {index + 1} sur {QUESTIONS.length}</p>

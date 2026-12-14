@@ -70,11 +70,11 @@ Premium, minimaliste, éditorial (esprit COS, ARKET, The Row, sans les copier).
 
 ## État du projet
 
-Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lots 1, 2 et 3 développés** (avancement détaillé dans `docs/IMPLEMENTATION_PLAN.md`). Restent : L1-06 (choix du modèle sur le GPU de l'hôte), tests sur iPhone, recettes L1-14, L2-11 et L3-11, vérification de la météo en réel et de la colorimétrie sur de vraies photos. Prochaine étape de développement : Lot 4 (tenues à deux, optimisation selon l'usage, finitions).
+Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lots 1 à 4 développés** (avancement détaillé dans `docs/IMPLEMENTATION_PLAN.md`) ; le détourage des photos (L4-03) est volontairement non réalisé (D38). Restent : L1-06 (choix du modèle sur le GPU de l'hôte), tests sur iPhone, recettes en usage réel (L1-14, L2-11, L3-11 et lot 4), vérification de la météo en réel et de la colorimétrie sur de vraies photos.
 
-Modules clés : `styling` (moteur pur, `ENGINE_VERSION`), `outfits` (persistance, `listWearable` = seule source des pièces portables), `profile` (questionnaire, **signaux** et profil appris : `signals.ts` écrit toujours pour l'acteur, `derive.ts` pur, `engine-profile.ts` construit le profil du moteur), `colors` (OKLab, familles, 12 saisons, colorimétrie, palettes), `shopping` (manques, suggestions, score de polyvalence, envies). Poids et seuils : `styling/constants.ts`. Installation sur l'hôte : `docs/OPERATIONS.md`.
+Modules clés : `styling` (moteur pur, `ENGINE_VERSION` ; `pair.ts` pour les duos), `outfits` (persistance, `listWearable` = seule source des pièces portables), `couple` (duos : génération, avis, rendu selon qui regarde), `profile` (questionnaire, signaux, profil appris, `usage.ts` = ajustement borné des poids), `colors`, `shopping`. Sauvegarde : `npm run export` / `npm run restore` (`src/lib/export.ts`). Poids et seuils : `styling/constants.ts`. Installation sur l'hôte : `docs/OPERATIONS.md`.
 
-Règle d'or du Lot 3 : tout signal d'apprentissage est lié à `userId = actorId`. Un test (`profile/learning.test.ts`) vérifie qu'aucun parcours (like, refus, port, inspiration, questionnaire) n'écrit chez l'autre.
+Règles d'or : tout signal d'apprentissage et tout avis est lié à `userId = actorId` (tests dans `profile/learning.test.ts` et `couple/couple.test.ts`) ; l'avis sur un duo n'alimente jamais un profil individuel ; l'audit d'accessibilité (`e2e/a11y.spec.ts`) doit rester vert.
 
 Décisions utilisateur à respecter : deux iPhone (pas de Share Target, HEIC à tester) · authentification = simple choix du profil, **sans PIN**, changement de profil libre · l'autre personne ne voit que le dressing (le reste est privé dans l'interface) · PC allumé en permanence · GPU de gamme moyenne (modèle à fixer par banc d'essai) · tutoiement.
 
