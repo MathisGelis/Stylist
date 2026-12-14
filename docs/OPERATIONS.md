@@ -105,6 +105,24 @@ sudo systemctl start stylist
 
 **À faire une fois** : tester cette restauration sur une base vierge avant de s'y fier.
 
+## 4 bis. Export complet et restauration
+
+```bash
+npm run export                       # data/exports/stylist-AAAAMMJJ-HHMM.tar.gz (base + photos)
+```
+
+Sans arrêter le service : la base est copiée par l'API de sauvegarde de SQLite. L'archive est un `.tar.gz` (pas un ZIP : `tar` est présent sur toute machine Linux, sans dépendance supplémentaire).
+
+Restauration (service arrêté) :
+
+```bash
+sudo systemctl stop stylist
+npm run restore -- chemin/vers/stylist-AAAAMMJJ-HHMM.tar.gz
+sudo systemctl start stylist
+```
+
+L'archive est validée avant toute modification (chemins sûrs, base intègre, base Stylist). Les données existantes ne sont jamais supprimées : elles sont déplacées dans `data/previous-<date>`.
+
 ## 5. Mise à jour
 
 ```bash

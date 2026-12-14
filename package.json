@@ -16,7 +16,9 @@
     "db:seed": "tsx --conditions=react-server prisma/seed.ts",
     "user:create": "tsx --conditions=react-server scripts/create-user.ts",
     "ai:eval": "tsx --conditions=react-server scripts/ai-eval/run.ts",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "export": "tsx scripts/export.ts",
+    "restore": "tsx scripts/restore.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",
