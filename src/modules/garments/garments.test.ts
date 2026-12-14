@@ -55,7 +55,7 @@ describe("création et analyse", () => {
       garment_analysis: (job) => runGarmentAnalysis(t.db, job.payload as never, { provider: new MockAiProvider(), root }),
     });
     expect(ran).toBe(true);
-    expect((await t.db.aiJob.findUniqueOrThrow({ where: { id: jobId } })).status).toBe("done");
+    expect((await t.db.aiJob.findUniqueOrThrow({ where: { id: jobId! } })).status).toBe("done");
 
     g = await getGarment(t.db, a, garmentId);
     expect(g?.status).toBe("to_review");

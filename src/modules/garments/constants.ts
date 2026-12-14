@@ -96,3 +96,10 @@ export type ColorFamily = keyof typeof COLOR_FAMILIES;
 /** Origine d'un champ : estimé par l'IA, confirmé par l'utilisateur, ou calculé. */
 export type FieldSource = "ai" | "user" | "computed";
 export type FieldSources = Record<string, FieldSource>;
+
+/** Teintes représentatives pour afficher des pastilles de famille de couleur. */
+export const COLOR_FAMILY_HEX: Record<ColorFamily, string> = {
+  white: "#FFFFFF", cream: "#F1E7D3", beige: "#D8C7AA", brown: "#5A3A22", camel: "#C19A6B",
+  grey: "#8A8A8A", black: "#1C1C1C", navy: "#1F2A44", blue: "#4B7BB5", green: "#4F7F4A", khaki: "#7A7A4A",
+  yellow: "#E3C54B", orange: "#D9822B", red: "#B83A2E", burgundy: "#6B1F2B", pink: "#E9B7C2", purple: "#7A5A9A",
+};
