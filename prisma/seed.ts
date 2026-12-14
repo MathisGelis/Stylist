@@ -55,6 +55,10 @@ const db = createDb(process.env.DATABASE_URL ?? "file:./data/stylist.db");
 await applyPragmas(db);
 
 // Réinitialisation complète (ordre imposé par les clés étrangères).
+await db.outfitFeedback.deleteMany();
+await db.wearLog.deleteMany();
+await db.outfitItem.deleteMany();
+await db.outfit.deleteMany();
 await db.inspirationTag.deleteMany();
 await db.inspiration.deleteMany();
 await db.aiJob.deleteMany();

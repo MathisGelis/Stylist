@@ -26,6 +26,9 @@ model User {
   styleProfile  StyleProfile?
   inspirations  Inspiration[]
   jobs          AiJob[]
+  outfits       Outfit[]
+  wearLogs      WearLog[]
+  feedback      OutfitFeedback[]
 }
 
 model Image {
@@ -83,6 +86,8 @@ model Garment {
   occasions GarmentOccasion[]
   styles    GarmentStyle[]
   analyses  GarmentAnalysis[]
+  outfitItems OutfitItem[]
+  wearLogs    WearLog[]
 
   @@index([ownerId, category])
   @@index([availability])
@@ -208,4 +213,70 @@ model AiJob {
   finishedAt DateTime?
 
   @@index([status, createdAt])
+}
+
+model Outfit {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id])
+  origin        String // suggestion | manual | couple
+  forDate       String // YYYY-MM-DD
+  occasion      String
+  title         String?
+  weather       Json?
+  score         Float
+  scoreBreakdown Json
+  explanation   String
+  status        String   @default("proposed") // proposed | saved | worn | dismissed
+  signature     String
+  engineVersion String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  items    OutfitItem[]
+  feedback OutfitFeedback[]
+  wearLogs WearLog[]
+
+  @@index([userId, forDate])
+  @@index([userId, signature])
+}
+
+model OutfitItem {
+  outfitId  String
+  garmentId String
+  slot      String
+  position  Int
+  outfit    Outfit  @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  garment   Garment @relation(fields: [garmentId], references: [id])
+
+  @@id([outfitId, garmentId])
+  @@index([garmentId])
+}
+
+model OutfitFeedback {
+  id        String   @id @default(cuid())
+  outfitId  String
+  userId    String
+  rating    Int // +1 | -1
+  reasons   Json
+  createdAt DateTime @default(now())
+  outfit    Outfit   @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([outfitId, userId])
+}
+
+model WearLog {
+  id        String   @id @default(cuid())
+  userId    String
+  garmentId String
+  outfitId  String?
+  wornOn    String // YYYY-MM-DD
+  user      User     @relation(fields: [userId], references: [id])
+  garment   Garment  @relation(fields: [garmentId], references: [id])
+  outfit    Outfit?  @relation(fields: [outfitId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, garmentId, wornOn])
+  @@index([garmentId, wornOn])
+  @@index([userId, wornOn])
 }
