@@ -14,7 +14,7 @@
 | Lot 3 | **Développé** (L3-01 à L3-10). **Reste** : L3-11 recette en usage réel ; la colorimétrie par photo n'est validée que sur des images synthétiques (à essayer sur de vraies photos, à plusieurs éclairages) ; le portrait de style est généré par gabarits (le LLM optionnel n'est pas branché) |
 | Lot 4 | Non commencé |
 
-Tests : 230 tests unitaires et d'intégration (Vitest), 15 parcours e2e en mobile et desktop (30 exécutions) (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
+Tests : 208 tests unitaires et d'intégration (Vitest), 15 parcours e2e en mobile et desktop (30 exécutions) (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
 
 ## 0. Vue d'ensemble
 
