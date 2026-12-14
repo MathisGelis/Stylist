@@ -80,6 +80,8 @@ sudo tailscale serve --bg 3000
 
 L'application est alors disponible sur `https://<machine>.<tailnet>.ts.net`. Sur chaque iPhone (iOS 16.4 ou plus) : ouvrir l'adresse dans Safari, puis Partager → **Sur l'écran d'accueil**.
 
+> `npm ci` doit installer aussi les dépendances de développement (build, Prisma, `tsx`) : ne pas définir `NODE_ENV=production` ni `--omit=dev` pendant l'installation. Symptôme sinon : `tsx: command not found`.
+
 > Ne pas lancer `npm run db:seed` sur la machine hôte : il efface toutes les données (développement uniquement).
 
 ## 4. Sauvegarde et restauration
