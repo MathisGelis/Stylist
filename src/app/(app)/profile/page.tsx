@@ -5,6 +5,7 @@ import { aiProvider } from "@/modules/ai";
 import { switchProfileAction } from "@/modules/auth/actions";
 import { requireActor } from "@/modules/auth/service";
 import { countGarments } from "@/modules/garments/list";
+import { LocationSettings } from "@/components/profile/location-settings";
 
 export const metadata = { title: "Profil" };
 export const dynamic = "force-dynamic";
@@ -20,6 +21,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 export default async function ProfilePage() {
   const actor = await requireActor();
+  const me = await db().user.findUniqueOrThrow({ where: { id: actor.id }, select: { locationName: true, settings: true } });
   const [count, ai, pendingJobs, failedJobs] = await Promise.all([
     countGarments(db(), actor.id),
     aiProvider().health(),
@@ -38,7 +40,10 @@ export default async function ProfilePage() {
         <Row label="Analyses en attente">{pendingJobs}{failedJobs > 0 ? ` · ${failedJobs} en échec` : ""}</Row>
         <Row label="Version">0.1</Row>
       </dl>
-      <form action={switchProfileAction} className="mt-10">
+      <div className="mt-14">
+        <LocationSettings current={me.locationName} noRepeatYesterday={((me.settings ?? {}) as { noRepeatYesterday?: boolean }).noRepeatYesterday ?? false} />
+      </div>
+      <form action={switchProfileAction} className="mt-14">
         <Button variant="quiet" type="submit">Changer de profil</Button>
       </form>
     </>

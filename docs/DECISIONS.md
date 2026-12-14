@@ -32,6 +32,9 @@ Format court : décision, raison, alternatives écartées. Statut : `proposée` 
 | D23 | Polices auto-hébergées via les paquets npm `@fontsource/*` (pas `next/font/google`) | **validée** | Aucun appel à Google, même au build ; fonctionne hors ligne et derrière un proxy | `next/font/google` |
 | D24 | Prisma épinglé en 7.10.1 (stable) ; la balise `latest` de npm pointe sur une RC 8. Pas de `@default` sur les champs `Json` (génère un SQL invalide en SQLite) : valeurs fournies par le code | **validée** | Stabilité | Prisma 8 RC |
 | D25 | Anti-SSRF des imports d'URL : https uniquement, `lookup` DNS filtré au moment de la connexion, 3 redirections revalidées, 20 Mo | **validée** | Les URL viennent des utilisateurs | `fetch` direct |
+| D26 | Moteur de tenues (`engine.v1`) : formalité stricte pour haut, bas et robe (±1 pour chaussures, couches, accessoires), assouplie de 1 puis 2 niveaux seulement si rien ne convient (et dite dans l'explication) ; signature d'une tenue = pièces principales sans accessoires ; une tenue rejetée n'est plus reproposée pendant 30 jours ; sport, détente et sous-vêtements exclus ; résultat déterministe (bruit de départage fixé par la date) | **validée** | Réalisme, explicabilité, variété d'un jour à l'autre | LLM compositeur |
+| D27 | Une pièce partagée n'est réservée que par un port effectif (« Je la porte ») ; la tenue enregistrée ou proposée ne réserve rien | **validée** | Simplicité ; évite les blocages mutuels | Réservation à l'enregistrement |
+| D28 | « Tenue à deux » : absente de l'accueil jusqu'au Lot 4 | **validée** | Périmètre du lot | — |
 
 ## Arbitrages rendus (utilisateur)
 

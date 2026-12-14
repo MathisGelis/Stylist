@@ -103,3 +103,7 @@ export const COLOR_FAMILY_HEX: Record<ColorFamily, string> = {
   grey: "#8A8A8A", black: "#1C1C1C", navy: "#1F2A44", blue: "#4B7BB5", green: "#4F7F4A", khaki: "#7A7A4A",
   yellow: "#E3C54B", orange: "#D9822B", red: "#B83A2E", burgundy: "#6B1F2B", pink: "#E9B7C2", purple: "#7A5A9A",
 };
+
+export const SLOT_LABELS: Record<Slot, string> = {
+  top: "Haut", mid: "Couche", bottom: "Bas", onepiece: "Robe", outer: "Extérieur", shoes: "Chaussures", accessory: "Accessoire",
+};

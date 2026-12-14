@@ -70,8 +70,10 @@ Premium, minimaliste, éditorial (esprit COS, ARKET, The Row, sans les copier).
 
 ## État du projet
 
-Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lot 1 développé** (tâches L1-01 à L1-13, voir l'avancement dans `docs/IMPLEMENTATION_PLAN.md`) ; restent L1-06 (choix du modèle sur le GPU de l'hôte), les tests sur iPhone et la recette L1-14. Prochaine étape de développement : Lot 2 (styliste quotidien). Installation sur l'hôte : `docs/OPERATIONS.md`.
+Conception validée (arbitrages dans `docs/DECISIONS.md`). **Lots 1 et 2 développés** (avancement détaillé dans `docs/IMPLEMENTATION_PLAN.md`). Restent : L1-06 (choix du modèle sur le GPU de l'hôte), tests sur iPhone, recettes L1-14 et L2-11, vérification de la météo en réel. Prochaine étape de développement : Lot 3 (intelligence stylistique : profil évolutif, colorimétrie, shopping). Installation sur l'hôte : `docs/OPERATIONS.md`.
+
+Moteur de tenues : `src/modules/styling` (pur, `ENGINE_VERSION`), persistance et règles d'accès dans `src/modules/outfits` (`listWearable` est la seule source des pièces portables). Les poids et seuils sont dans `styling/constants.ts`.
 
 Décisions utilisateur à respecter : deux iPhone (pas de Share Target, HEIC à tester) · authentification = simple choix du profil, **sans PIN**, changement de profil libre · l'autre personne ne voit que le dressing (le reste est privé dans l'interface) · PC allumé en permanence · GPU de gamme moyenne (modèle à fixer par banc d'essai) · tutoiement.
 
-Pièges connus : `npm run db:seed` efface la base ciblée (dev uniquement, serveur arrêté) ; les scripts `tsx` utilisent `--conditions=react-server` à cause de `server-only` ; Prisma 7 exige `npx prisma generate` (fait au `postinstall` et au `build`) ; pas de `@default` sur les champs `Json`.
+Pièges connus : `npm run db:seed` efface la base ciblée (dev uniquement, serveur arrêté) ; les scripts `tsx` utilisent `--conditions=react-server` à cause de `server-only` ; Prisma 7 exige `npx prisma generate` (fait au `postinstall` et au `build`) ; pas de `@default` sur les champs `Json` ; en e2e, `PW_CHROMIUM=<chemin> npm run e2e` si Playwright ne peut pas télécharger son navigateur ; ne pas mettre de liste `overflow-x-auto` dans un enfant de grille sans `min-w-0` (provoque un zoom arrière sur mobile).

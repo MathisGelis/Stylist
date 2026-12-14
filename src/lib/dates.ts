@@ -16,3 +16,9 @@ export function weekStart(date: string): string {
   const dow = (d.getUTCDay() + 6) % 7; // lundi = 0
   return addDays(date, -dow);
 }
+
+/** « Mardi 15 décembre » */
+export function formatDayLabel(date: string): string {
+  const label = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}

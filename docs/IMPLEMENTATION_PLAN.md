@@ -10,9 +10,10 @@
 |---|---|
 | Lot 0 | À faire par l'utilisateur sur la machine hôte (voir `docs/OPERATIONS.md`) |
 | Lot 1 | **Développé** (L1-01 à L1-13) sur l'IA factice. **Reste** : L1-06 choix du modèle par banc d'essai (nécessite le GPU de l'hôte), tests sur iPhone (HEIC, installation PWA), test de restauration de sauvegarde, L1-14 recette en usage réel |
-| Lots 2 à 4 | Non commencés |
+| Lot 2 | **Développé** (L2-01 à L2-10). **Reste** : météo à vérifier en réel (Open-Meteo n'est pas joignable depuis l'environnement de développement : testée sur réponses simulées), et L2-11 recette en usage réel (deux semaines, réglage des poids dans `src/modules/styling/constants.ts`) |
+| Lots 3 et 4 | Non commencés |
 
-Tests : 86 tests unitaires et d'intégration (Vitest), 6 parcours e2e en mobile et desktop (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
+Tests : 139 tests unitaires et d'intégration (Vitest), 10 parcours e2e en mobile et desktop (20 exécutions) (Playwright, `PW_CHROMIUM=<chemin> npm run e2e` si le navigateur ne peut pas être téléchargé).
 
 ## 0. Vue d'ensemble
 

@@ -93,6 +93,8 @@ export type SuggestionsResult = {
   empty: boolean;
   /** Plus aucune nouvelle proposition possible (« Autres idées » épuisé). */
   exhausted: boolean;
+  /** Nombre de tenues créées par cet appel. */
+  added: number;
 };
 
 /**
@@ -103,7 +105,7 @@ export async function getSuggestions(
   db: Db, actorId: string, input: { date: string; occasion: Occasion; weather: WeatherSnapshot | null; more?: boolean },
 ): Promise<SuggestionsResult> {
   const ctx = await buildContext(db, actorId, input);
-  if (ctx.garments.length === 0) return { outfits: [], missing: [], empty: true, exhausted: false };
+  if (ctx.garments.length === 0) return { outfits: [], missing: [], empty: true, exhausted: false, added: 0 };
 
   const wearable = new Set(ctx.garments.map((g) => g.id));
   const existing = await db.outfit.findMany({
@@ -129,7 +131,7 @@ export async function getSuggestions(
     for (const scored of gen.outfits) created.push(await persist(db, actorId, ctx, scored, "suggestion", input.weather));
   }
   const all = [...valid, ...created];
-  return { outfits: all.map((o) => toView(o, actorId)), missing: all.length === 0 ? missing : [], empty: false, exhausted };
+  return { outfits: all.map((o) => toView(o, actorId)), missing: all.length === 0 ? missing : [], empty: false, exhausted, added: created.length };
 }
 
 // ───────────────────────────── Retours ─────────────────────────────
