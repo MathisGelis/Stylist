@@ -67,7 +67,7 @@ Tailles indiquées par le registre Ollama ou des sources secondaires, quantifica
 | Matériel | Modèle de départ suggéré | Temps estimé par photo* | Remarques |
 |---|---|---|---|
 | **CPU seul**, 16 Go RAM | `qwen3-vl:4b` ou `qwen3.5:4b` (ou `gemma4:e2b`) | ~30 s à 2 min | Acceptable car asynchrone. Import en lot à lancer le soir. |
-| GPU NVIDIA 6-8 Go | `qwen3-vl:8b` ou `qwen3.5:9b` si ça tient, sinon 4b | ~3 à 10 s | Vérifier qu'aucune couche ne déborde sur le CPU (`ollama ps`). |
+| **GPU moyen (cas de l'utilisateur, à préciser)** — NVIDIA 6-8 Go | `qwen3-vl:8b` ou `qwen3.5:9b` si ça tient, sinon 4b | ~3 à 10 s | Vérifier qu'aucune couche ne déborde sur le CPU (`ollama ps`). |
 | GPU NVIDIA 10-16 Go | `qwen3.5:9b`, `gemma3:12b` ou modèle Gemma 4 moyen | ~2 à 6 s | Confortable. |
 | GPU AMD | Selon support ROCm ou Vulkan de la carte | variable | À tester tôt. |
 | iGPU Intel / AMD intégré | Traiter comme CPU seul | | |

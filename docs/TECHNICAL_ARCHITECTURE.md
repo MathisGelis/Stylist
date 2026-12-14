@@ -60,7 +60,6 @@ Tout faire en Route Handlers oblige à écrire des appels `fetch` et du typage m
 | Téléversement de photos (multipart, gros fichiers) | **Route Handler** `POST /api/uploads`. |
 | Service des images (contrôle d'accès, cache) | **Route Handler** `GET /api/images/[...path]`. |
 | Suivi des jobs IA | **Route Handler** `GET /api/jobs/[id]` (polling). |
-| Share Target PWA (Android) | **Route Handler** `POST /api/share-target`. |
 
 Les Server Actions et les Route Handlers ne contiennent pas de logique métier : ils authentifient, valident et délèguent aux modules.
 
@@ -108,7 +107,7 @@ data/
 - Les dérivés retirent les métadonnées, notamment le GPS. L'original est conservé intact.
 - Les images sont servies par un Route Handler qui vérifie la session et répond avec `Cache-Control: private, max-age=31536000, immutable`. Les noms sont des UUID et ne changent jamais.
 - `next/image` n'est pas utilisé pour ces images : les dérivés sont déjà générés et l'optimiseur ajouterait un second cache inutile. On utilise `<img>` avec `srcset` thumb/display, `loading="lazy"` et `decoding="async"`.
-- HEIC (iPhone) : `sharp` ne décode pas le HEIC dans ses binaires précompilés. Safari convertit généralement en JPEG lorsque l'input déclare `accept="image/jpeg,image/png,image/webp"`. Un HEIC reçu malgré tout est refusé avec un message clair (risque R6).
+- **HEIC (iPhone, les deux téléphones sont concernés)** : `sharp` ne décode pas le HEIC dans ses binaires précompilés. Safari convertit en JPEG quand l'input déclare `accept="image/jpeg,image/png,image/webp"` et que l'image vient de l'appareil photo. Pour la galerie, la conversion n'est pas garantie : **le test sur un vrai iPhone est un critère de L1-05**. Plan B : conversion côté serveur avec `heif-convert` (paquet `libheif-examples`) ou un décodeur WASM, ajouté seulement si le test échoue (risque R6).
 
 ### 3.6 IA : **Ollama local, appelé en HTTP par le backend — retenu**
 
@@ -118,24 +117,24 @@ Détails dans `AI_ARCHITECTURE.md`. Points d'architecture :
 - Le backend l'appelle avec `fetch` derrière une interface `AiProvider`. Aucun SDK n'est nécessaire. Une implémentation factice (`MockAiProvider`) permet de développer et de tester sans Ollama.
 - Les analyses d'images passent par une file de jobs persistée en base (§ 5).
 
-### 3.7 Authentification : **sélecteur de profil + code PIN, session signée — proposé**
+### 3.7 Authentification : **simple choix du profil, cookie signé — validé**
 
 Le tailnet Tailscale est le périmètre de sécurité : seuls tes appareils (et ceux que tu y ajoutes) peuvent joindre l'application. L'authentification sert surtout à savoir **qui** utilise l'application, et à éviter que l'un agisse involontairement en tant que l'autre.
 
 | Option | Pour | Contre |
 |---|---|---|
-| Aucune authentification, choix du profil | Le plus simple. | N'importe quel appareil du tailnet agit en tant que n'importe qui. |
-| **Profil + PIN à 4-6 chiffres, cookie de session signé** | Simple, rapide sur mobile, aucune dépendance (HMAC via `node:crypto`). | Sécurité limitée, acceptable derrière Tailscale. |
+| **Choix du profil, cookie de session signé (HMAC via `node:crypto`)** | Le plus simple, aucune dépendance. | N'importe quel appareil du tailnet peut choisir n'importe quel profil, ce qui est voulu. |
+| Profil + PIN | Évite l'usurpation entre vous. | Écarté : vous voulez pouvoir changer de compte librement. |
 | Auth.js / Lucia / Better Auth | Standard. | Surdimensionné pour 2 comptes connus. |
 | En-têtes d'identité Tailscale (`Tailscale-User-Login` via `tailscale serve`) | Connexion transparente. | Ne distingue pas deux personnes si vous partagez un compte tailnet ou un appareil. |
 
-**Proposition** : écran « Qui es-tu ? » avec deux portraits, puis un PIN. Le hash du PIN est stocké avec `scrypt`. Le cookie `HttpOnly; Secure; SameSite=Lax` est signé en HMAC-SHA256, avec un secret dans `.env` et une durée de 90 jours glissante. Un changement de profil est possible depuis l'onglet Profil. **À arbitrer** : avec ou sans PIN.
+**Décision** : écran « Qui es-tu ? » avec deux portraits, sans code. Le cookie `HttpOnly; Secure; SameSite=Lax` (90 jours glissants) est signé en HMAC-SHA256 avec un secret dans `.env` ; il évite qu'un identifiant arbitraire soit accepté. Le changement de profil est libre depuis l'onglet Profil. La séparation des données entre les deux personnes est donc un confort d'usage, pas une barrière de sécurité : la protection réelle est le tailnet Tailscale.
 
 Règle d'autorisation centrale : **l'identité vient toujours de la session**, jamais d'un paramètre envoyé par le client. Chaque service reçoit `actorId` et vérifie les droits (propriétaire, porteur, lecture seule).
 
 ### 3.8 PWA : **manifeste + service worker minimal, écrits à la main — retenu**
 
-- `app/manifest.ts` : nom, icônes, `display: standalone`, `theme_color` Ivory, `share_target` (Android).
+- `app/manifest.ts` : nom, icônes, `display: standalone`, `theme_color` Ivory. Pas de `share_target` (inexistant sur iOS).
 - Service worker minimal (`public/sw.js`, une cinquantaine de lignes) : mise en cache des assets statiques et page hors ligne soignée. Pas de cache des données personnelles.
 - Pas de `next-pwa` ni de Serwist au départ : le besoin hors ligne est faible et cela évite une dépendance de build. À reconsidérer si le hors ligne devient un besoin.
 - **HTTPS obligatoire** pour le service worker, l'installation, la caméra et la géolocalisation. `tailscale serve` fournit un certificat valide sur `https://<machine>.<tailnet>.ts.net`. C'est un prérequis.
@@ -198,10 +197,9 @@ Implémentation : `GET https://api.open-meteo.com/v1/forecast` avec `hourly=temp
    │  ├─ api/uploads/route.ts
    │  ├─ api/images/[...path]/route.ts
    │  ├─ api/jobs/[id]/route.ts
-   │  ├─ api/share-target/route.ts
    │  └─ manifest.ts
    ├─ modules/                  # domaine, code serveur uniquement ("server-only")
-   │  ├─ auth/                  # session, PIN, getActor()
+   │  ├─ auth/                  # session, getActor()
    │  ├─ users/
    │  ├─ garments/              # CRUD, droits, disponibilité, filtres
    │  ├─ images/                # stockage, dérivés, extraction des couleurs
@@ -270,7 +268,7 @@ L'analyse d'une photo peut prendre jusqu'à environ 2 minutes sur CPU. Elle ne p
 6. `backup.timer` quotidien : `sqlite3 data/stylist.db ".backup data/backups/stylist-YYYYMMDD.db"` + copie des images (rsync incrémental) vers un second disque ou un cloud gratuit au choix. Rotation sur 14 jours.
 7. Mise à jour : `git pull && npm ci && npx prisma migrate deploy && npm run build && systemctl restart stylist`, dans `scripts/deploy.sh`.
 
-**[H]** Le PC est allumé quand vous voulez utiliser l'application. S'il est éteint, la PWA affiche sa page hors ligne. Voir `DECISIONS.md` (veille et Wake-on-LAN).
+**Décision** : le PC est allumé en permanence. Désactiver la mise en veille automatique (`systemctl mask sleep.target suspend.target`) ; si le PC s'éteint malgré tout, la PWA affiche sa page hors ligne.
 
 ## 7. Budget mémoire (16 Go)
 
@@ -298,7 +296,7 @@ Sans GPU, un modèle de 8-9B tient en RAM mais devient lent. Un modèle de 4B es
 
 - L'API Pinterest exige une application approuvée et un compte développeur. C'est disproportionné pour deux personnes, et les conditions évoluent.
 - Le scraping des pages Pinterest est contraire à leurs conditions d'utilisation et fragile.
-- **Retenu** : (1) téléversement depuis la galerie, dont les captures d'écran ; (2) Web Share Target sur Android (partager une image depuis Pinterest vers Stylist installé) ; (3) collage d'une URL **d'image directe**. Le lien d'une épingle n'est pas résolu automatiquement.
+- **Retenu** : (1) téléversement depuis la galerie, dont les captures d'écran ; (2) collage d'une URL **d'image directe**. Le lien d'une épingle n'est pas résolu automatiquement.
 
 ## 10. Dépendances prévues
 

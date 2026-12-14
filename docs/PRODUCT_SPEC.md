@@ -119,7 +119,7 @@ Chaque champ issu de l'IA affiche un indicateur discret « estimé » tant qu'il
 **Inspirations (Lot 1 import, Lot 3 analyse)**
 
 - Import depuis la galerie (photos, captures d'écran Pinterest).
-- Sur Android, partage direct depuis Pinterest ou la galerie vers l'application installée (Web Share Target). **[H : non disponible sur iOS, où l'on passe par une capture et la galerie]**
+- Les deux utilisateurs sont sur iOS : pas de partage direct depuis Pinterest (le Web Share Target n'existe pas sur iOS). Le parcours est : capture d'écran ou « Enregistrer l'image » dans Pinterest, puis import depuis la galerie.
 - Collage d'une URL d'image (le serveur télécharge l'image). Pas de connexion à l'API Pinterest ni de scraping de pages Pinterest (voir `TECHNICAL_ARCHITECTURE.md` § 9).
 - Analyse : palette, silhouettes, coupes, associations, superpositions, accessoires, mots de style.
 - Chaque analyse est corrigeable. Les tags extraits alimentent le profil avec un poids modéré.
@@ -212,7 +212,8 @@ Accessible depuis l'accueil (« Tenue à deux ») et depuis l'écran d'une tenue
 
 ### 3.7 Profil et réglages
 
-- Nom affiché, avatar (photo ou initiale), code PIN (si retenu).
+- Nom affiché, avatar (photo ou initiale), changement de profil libre (pas de code : le tailnet Tailscale protège l'accès).
+- Séparation : l'autre personne ne voit ni les inspirations, ni le style, ni les couleurs, ni la wishlist, ni l'historique. Seul le dressing est consultable. Changer de profil est possible à tout moment ; la séparation est un confort, pas une barrière de sécurité.
 - Ville par défaut pour la météo.
 - Seuil « peu portée ».
 - Occasions fréquentes.
@@ -223,7 +224,7 @@ Accessible depuis l'accueil (« Tenue à deux ») et depuis l'écran d'une tenue
 
 | Domaine | Exigence |
 |---|---|
-| Plateformes | PWA installable, mobile-first (iOS Safari et Android Chrome), excellente sur desktop (Chrome, Firefox, Safari). |
+| Plateformes | PWA installable, mobile-first (iOS Safari, iOS 16.4 ou plus requis pour la PWA installée ; les deux téléphones sont des iPhone), excellente sur desktop (Chrome, Firefox, Safari). |
 | Accès | Uniquement via le tailnet Tailscale, en HTTPS (`tailscale serve`). Aucune exposition publique. |
 | Performance UI | Navigation interne en moins de 300 ms sur le réseau local. Grille du dressing fluide jusqu'à 1 000 pièces. |
 | IA | Analyse d'une photo : asynchrone, de quelques secondes avec GPU à environ 2 minutes sur CPU (à mesurer). Suggestions quotidiennes : moins de 2 s, sans LLM sur le chemin critique. |

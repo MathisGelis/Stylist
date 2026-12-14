@@ -7,7 +7,7 @@ Format court : décision, raison, alternatives écartées. Statut : `proposée` 
 | # | Décision | Statut | Raison | Alternatives écartées |
 |---|---|---|---|---|
 | D1 | Monolithe Next.js (App Router, TS strict), un seul processus | proposée | Full-stack simple, Server Components, écosystème | SvelteKit, React Router 7, SPA + API séparée |
-| D2 | Server Actions pour les mutations UI, Route Handlers pour fichiers, images, jobs et share target | proposée | Typage de bout en bout, moins de plomberie | Tout en Route Handlers |
+| D2 | Server Actions pour les mutations UI, Route Handlers pour fichiers, images et jobs | proposée | Typage de bout en bout, moins de plomberie | Tout en Route Handlers |
 | D3 | SQLite (WAL) + Prisma, sans `enum` Prisma (String + zod) | proposée | Un fichier, sauvegarde triviale ; taxonomie évolutive sans migration | PostgreSQL, Drizzle |
 | D4 | Images sur disque local (`data/images`), original conservé + dérivés sharp, servies par un Route Handler authentifié | proposée | Simple, rapide, privé | Stockage objet, `next/image` |
 | D5 | **L'IA perçoit, le moteur décide** : le VLM n'extrait que des attributs ; les tenues sont composées et expliquées par un moteur TypeScript déterministe | proposée | Explicabilité, fiabilité (aucune pièce inventée), latence < 1 s | LLM compositeur |
@@ -16,31 +16,40 @@ Format court : décision, raison, alternatives écartées. Statut : `proposée` 
 | D8 | Colorimétrie par questionnaire + mesure de pixels avec référence blanche, sans VLM, toujours avec confiance et limites | proposée | Les VLM jugent mal le sous-ton | Analyse VLM d'un selfie |
 | D9 | Profil évolutif = journal de signaux par personne, demi-vie 90 jours | proposée | Explicable, réversible, isolation garantie | Profil recalculé par le LLM, embeddings |
 | D10 | File de jobs persistée en SQLite + worker in-process (1 job à la fois) | proposée | Pas de Redis ni de processus séparé | BullMQ, worker séparé |
-| D11 | Authentification : choix du profil + PIN, cookie HMAC, derrière Tailscale | **à arbitrer** | Simple et suffisant sur un tailnet privé | Sans auth, Auth.js, en-têtes Tailscale |
+| D11 | Authentification : simple choix du profil, cookie signé HMAC, sans PIN ; changement de profil libre | **validée** | Voulu : l'autre peut changer de compte librement ; la protection réelle est le tailnet | PIN, Auth.js, en-têtes Tailscale |
 | D12 | Météo : Open-Meteo (non commercial, < 10 000 appels/jour, CC BY 4.0, sans clé) | proposée | Gratuit, sans clé, conditions compatibles | MET Norway (plan B), OpenWeatherMap |
 | D13 | Accès : `tailscale serve` (HTTPS MagicDNS) ; Next.js et Ollama sur 127.0.0.1 | proposée | HTTPS requis pour la PWA ; aucune exposition publique | Port ouvert sur le LAN, funnel |
 | D14 | Déploiement systemd sans Docker | proposée | Accès GPU direct, simplicité | Docker Compose |
 | D15 | PWA : manifeste + service worker écrit à la main, pas de hors ligne des données | proposée | Peu de dépendances, besoin hors ligne faible | Serwist / next-pwa |
-| D16 | Pinterest : galerie/captures, Web Share Target (Android), URL d'image directe ; ni API Pinterest ni scraping | proposée | Conditions d'utilisation, simplicité | API Pinterest, scraping |
-| D17 | Interface en français (tutoiement), code et clés en anglais ; prompts IA en anglais | proposée | Fiabilité des petits modèles | Prompts en français |
-| D18 | Polices : Cormorant Garamond (titres ≥ 24 px) + Instrument Sans | **à arbitrer** | Élégance éditoriale, licence OFL | Newsreader, EB Garamond, Instrument Serif / Inter Tight, Geist |
+| D16 | Pinterest : galerie/captures, URL d'image directe (pas de Share Target : les deux téléphones sont sur iOS) ; ni API Pinterest ni scraping | proposée | Conditions d'utilisation, simplicité | API Pinterest, scraping |
+| D17 | Interface en français (tutoiement), code et clés en anglais ; prompts IA en anglais | **validée** | Fiabilité des petits modèles | Prompts en français |
+| D18 | Polices : Cormorant Garamond (titres ≥ 24 px) + Instrument Sans | **validée** | Élégance éditoriale, licence OFL | Newsreader, EB Garamond, Instrument Serif / Inter Tight, Geist |
 | D19 | Contraste : Taupe jamais pour du texte ; ajout de `ink-muted` #5C5A54 et `olive-deep` #5F6257 | proposée | Taupe 2,0:1 et Olive 4,1:1 sur Ivory, insuffisants pour du petit texte | — |
 
-## Points ouverts (à trancher par toi)
+| D20 | Visibilité : l'autre personne ne voit que le dressing. Style, inspirations, couleurs, wishlist et historique sont privés dans l'interface ; le changement de profil reste libre | **validée** | Décision utilisateur ; confort d'usage, pas barrière de sécurité | Visibilité mutuelle |
+| D21 | PC allumé en permanence, mise en veille désactivée | **validée** | Décision utilisateur | Wake-on-LAN |
+| D22 | Deux iPhone (iOS 16.4+) : pas de Share Target, import Pinterest par capture/galerie, HEIC à tester dès L1-05 | **validée** | Contrainte plateforme | — |
 
-1. **GPU** : modèle et VRAM (bloquant seulement pour L1-06, pas pour démarrer).
-2. **Téléphones** : iOS, Android, ou les deux ? (Share Target, HEIC, installation PWA.)
-3. **Authentification** : PIN ou simple choix de profil ?
-4. **Disponibilité du PC** : allumé en permanence, veille, Wake-on-LAN ?
-5. **Visibilité entre vous** : inspirations, wishlist et historique privés (proposé) ou visibles par l'autre ?
-6. **Polices** : valider le couple proposé ou en préférer un autre.
-7. **Ton** : tutoiement confirmé ?
+## Arbitrages rendus (utilisateur)
+
+1. GPU : **moyen** (VRAM exacte à relever en L0-01). Hypothèse de travail : 6 à 12 Go de VRAM → candidats `qwen3-vl:8b` et `qwen3.5:9b`, repli sur le 4B si le modèle déborde sur le CPU. Choix final par banc d'essai (L1-06).
+2. Téléphones : deux iOS.
+3. Authentification : simple choix du profil.
+4. PC : allumé en permanence.
+5. Visibilité : l'autre ne voit rien hors dressing, mais peut changer de compte librement.
+6. Polices : validées. 7. Tutoiement : validé.
+
+## Points restant ouverts
+
+- Modèle de GPU et VRAM exacte (L0-01) : conditionne uniquement le choix du modèle.
+- Test HEIC sur iPhone (L1-05).
+- Version d'iOS des deux téléphones (≥ 16.4 requis pour la PWA installée).
 
 ## Matériel (à compléter en L0-01)
 
 - CPU :
 - RAM : 16 Go
-- GPU / VRAM :
+- GPU / VRAM : « moyen » (à préciser)
 - Disque libre :
 - Distribution Linux :
 

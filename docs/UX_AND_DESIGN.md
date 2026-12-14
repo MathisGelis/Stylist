@@ -109,8 +109,7 @@ Notation : **Composants** · **États** (chargement, vide, erreur) · **Interact
 
 ### 4.0 Connexion — `/login`
 
-- Deux portraits circulaires (photo ou initiale en serif), prénoms dessous. Après la sélection, un pavé PIN minimal (chiffres en serif, sans cadre).
-- Erreur de PIN : légère vibration du champ, message « Code incorrect ».
+- Deux portraits circulaires (photo ou initiale en serif), prénoms dessous. Toucher un portrait ouvre directement l'application : pas de code.
 - Desktop : centré, beaucoup d'air, mot-symbole au-dessus.
 
 ### 4.1 Premier lancement (onboarding)
@@ -229,7 +228,7 @@ Trois sections, présentées comme les rubriques d'un magazine :
 
 **Inspirations** (`/discover/inspirations`)
 - Mosaïque (masonry) pleine largeur, sans légende.
-- « + » : Galerie · URL d'image. Sur Android : partage direct depuis Pinterest.
+- « + » : Galerie · URL d'image. Astuce affichée une fois : dans Pinterest, « Enregistrer l'image » ou capture d'écran, puis import depuis la galerie.
 - Fiche inspiration : image, puis « Ce que j'y vois » (palette extraite, silhouette, coupes, superpositions, accessoires, styles), chaque élément étant corrigeable ou supprimable. « Dans ton dressing » : pièces proches du look.
 - Vide : « Rassemble ici les silhouettes qui te parlent. Captures d'écran, photos, Pinterest. »
 
@@ -258,7 +257,7 @@ Trois sections, présentées comme les rubriques d'un magazine :
 
 ### 4.12 Profil — `/profile`
 
-Liste éditoriale sobre : Mon compte (nom, avatar, PIN) · Météo (ville) · Préférences (occasion par défaut selon le jour, seuil « peu portée », ne pas reproposer une pièce portée la veille) · Changer de profil · Données (exporter, dernière sauvegarde) · IA (modèle, état, file d'analyses, relancer les analyses échouées) · À propos (version, attribution Open-Meteo).
+Liste éditoriale sobre : Mon compte (nom, avatar) · Météo (ville) · Préférences (occasion par défaut selon le jour, seuil « peu portée », ne pas reproposer une pièce portée la veille) · Changer de profil · Données (exporter, dernière sauvegarde) · IA (modèle, état, file d'analyses, relancer les analyses échouées) · À propos (version, attribution Open-Meteo).
 
 ### 4.13 États transverses
 
@@ -274,7 +273,7 @@ Liste éditoriale sobre : Mon compte (nom, avatar, PIN) · Météo (ville) · Pr
 
 **P3 — Apprendre** : Je n'aime pas → raison « Couleurs » → nouvelle tenue → plus tard, « Ce que j'ai appris » reflète la préférence.
 
-**P4 — Inspiration** : Pinterest (Android) → Partager → Stylist → inspiration créée → analyse → correction d'un tag → le profil intègre les tags.
+**P4 — Inspiration** : Pinterest → capture d'écran → Stylist → Inspirations → + → Galerie → inspiration créée → analyse → correction d'un tag → le profil intègre les tags.
 
 **P5 — Colorimétrie** : Découvrir → Couleurs → questionnaire → photo + 4 touches → résultat « Automne doux, confiance moyenne » → ajustement du sous-ton → comparaison des palettes.
 
@@ -284,6 +283,6 @@ Liste éditoriale sobre : Mon compte (nom, avatar, PIN) · Météo (ville) · Pr
 
 ## 6. Composants à construire
 
-`AppShell`, `BottomNav`, `TopNav`, `PageHeader` (titre serif + sous-titre), `Chip`, `ChipRow`, `Sheet`, `GarmentTile`, `GarmentGrid`, `GarmentField` (valeur + provenance + édition sur place), `ColorSwatch`, `ColorPicker` (nuancier + pipette), `OutfitBoard` (planche éditoriale responsive), `OutfitActions`, `ExplanationText`, `SwapSheet`, `WeatherLine`, `OccasionPicker`, `EmptyState` (titre serif, texte, action, illustration en trait), `ConfidenceNote`, `JobProgress`, `PinPad`, `QuestionStep`, `PaletteCompare`, `Toast`.
+`AppShell`, `BottomNav`, `TopNav`, `PageHeader` (titre serif + sous-titre), `Chip`, `ChipRow`, `Sheet`, `GarmentTile`, `GarmentGrid`, `GarmentField` (valeur + provenance + édition sur place), `ColorSwatch`, `ColorPicker` (nuancier + pipette), `OutfitBoard` (planche éditoriale responsive), `OutfitActions`, `ExplanationText`, `SwapSheet`, `WeatherLine`, `OccasionPicker`, `EmptyState` (titre serif, texte, action, illustration en trait), `ConfidenceNote`, `JobProgress`, `QuestionStep`, `PaletteCompare`, `Toast`.
 
 Chaque composant est développé avec ses états (chargement, vide, erreur) et vérifié sur mobile (390 px) et desktop (1440 px) via des captures Playwright.

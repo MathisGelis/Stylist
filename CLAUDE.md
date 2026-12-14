@@ -70,4 +70,6 @@ Premium, minimaliste, éditorial (esprit COS, ARKET, The Row, sans les copier).
 
 ## État du projet
 
-Phase de conception terminée, **implémentation non commencée**. Prochaine étape : validation des points ouverts de `docs/DECISIONS.md`, puis Lot 0 et Lot 1 (`docs/IMPLEMENTATION_PLAN.md`).
+Conception validée (arbitrages dans `docs/DECISIONS.md`). **Implémentation non commencée.** Prochaine étape : Lot 0 puis Lot 1 (`docs/IMPLEMENTATION_PLAN.md`).
+
+Décisions utilisateur à respecter : deux iPhone (pas de Share Target, HEIC à tester) · authentification = simple choix du profil, **sans PIN**, changement de profil libre · l'autre personne ne voit que le dressing (le reste est privé dans l'interface) · PC allumé en permanence · GPU de gamme moyenne (modèle à fixer par banc d'essai) · tutoiement.

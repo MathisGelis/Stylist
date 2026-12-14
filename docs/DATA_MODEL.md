@@ -71,7 +71,6 @@ Définies dans `src/modules/*/constants.ts`, avec libellés français. Clés en 
 | id | String @id | |
 | name | String | « Mathis », … |
 | avatarImageId | String? | |
-| pinHash | String? | scrypt, null si pas de PIN |
 | locationName, latitude, longitude | String?, Float?, Float? | météo |
 | timezone | String | défaut `Europe/Paris` **[H]** |
 | settings | Json | seuil « peu portée », occasions fréquentes… (validé zod) |
@@ -334,10 +333,10 @@ Index : `(status, createdAt)`.
 |---|---|---|
 | Garment | les deux utilisateurs | propriétaire (tous champs) ; porteur : `availability` + WearLog |
 | GarmentWearer | les deux | propriétaire |
-| StyleProfile, StyleSignal, ColorProfile | propriétaire du profil **[H : l'autre peut voir le portrait de style et la palette, en lecture seule, pour le mode couple]** | propriétaire |
-| Inspiration | propriétaire **[H : privées]** | propriétaire |
+| StyleProfile, StyleSignal, ColorProfile | propriétaire du profil. **Décision : l'autre ne voit rien de ces données dans l'interface.** Le mode couple (Lot 4) les lit côté serveur pour calculer les tenues, sans jamais les afficher. | propriétaire |
+| Inspiration | propriétaire (non visible par l'autre dans l'interface) | propriétaire |
 | Outfit, OutfitFeedback, WearLog | propriétaire ; l'autre voit seulement les tenues de couple | propriétaire |
-| WishlistItem | propriétaire **[H]** | propriétaire |
+| WishlistItem | propriétaire (non visible par l'autre dans l'interface) | propriétaire |
 | CouplePairing | les deux | les deux (statut) ; feedback individuel via OutfitFeedback |
 
 ## 6. Requête de référence : pièces portables pour une personne et une date
@@ -369,7 +368,6 @@ generator client { provider = "prisma-client-js" }
 model User {
   id          String   @id @default(cuid())
   name        String
-  pinHash     String?
   avatarImageId String?
   locationName String?
   latitude    Float?
