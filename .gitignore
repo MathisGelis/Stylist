@@ -10,3 +10,4 @@ test-results
 playwright-report
 scripts/ai-eval/dataset/*
 !scripts/ai-eval/dataset/README.md
+scripts/ai-eval/dataset-public/

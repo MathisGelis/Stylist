@@ -51,6 +51,17 @@ npm run ai:eval -- --model qwen3-vl:4b
 3. Pendant l'essai, relever la mémoire avec `ollama ps` (la colonne PROCESSOR indique la part GPU/CPU).
 4. Retenir le plus petit modèle atteignant les cibles affichées (catégorie ≥ 90 %, sous-catégorie et motif ≥ 75 %, JSON valide 100 %), puis renseigner `AI_MODEL` dans `.env` et le consigner dans `docs/DECISIONS.md`.
 
+### Variante : tri rapide sur un jeu public
+
+Pour écarter vite un modèle sans étiqueter 30 photos à la main, on peut tirer un échantillon du jeu public « Fashion Product Images » (Kaggle, `styles.csv` et dossier `images/`) :
+
+```bash
+npm run ai:eval:public -- --csv <chemin>/styles.csv --images <chemin>/images --n 36
+npm run ai:eval -- --model qwen3-vl:4b --dir scripts/ai-eval/dataset-public
+```
+
+Seules la catégorie et le type de pièce sont notés (photos de catalogue : le motif, l'habillé et les saisons ne sont pas comparables). Ce tri ne remplace pas l'essai sur vos propres photos, qui reste le critère de décision. Vérifier la taille des images téléchargées (`file images/<id>.jpg`) : sous 300 px de haut, elles sont trop petites pour juger un modèle.
+
 ## 3. Installation de l'application
 
 ```bash
