@@ -1,3 +1,6 @@
+# Modèle : remplacer User, WorkingDirectory et ExecStart par les valeurs réelles (voir docs/OPERATIONS.md § 3 bis).
+# Pas d'EnvironmentFile : Next.js lit lui-même le fichier .env du WorkingDirectory
+# (systemd ne gère pas les commentaires en fin de ligne et casserait les valeurs).
 [Unit]
 Description=Stylist (Next.js)
 After=network.target
@@ -6,9 +9,8 @@ After=network.target
 Type=simple
 User=stylist
 WorkingDirectory=/opt/stylist
-EnvironmentFile=/opt/stylist/.env
 Environment=NODE_ENV=production
-ExecStart=/usr/bin/npm run start
+ExecStart=/usr/bin/node /opt/stylist/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
 Restart=always
 RestartSec=3
 

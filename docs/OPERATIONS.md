@@ -74,7 +74,25 @@ Variables de `.env` :
 ```bash
 mkdir -p data && npm ci && npx prisma migrate deploy && npm run build
 npm run user:create Prénom1 && npm run user:create Prénom2
-sudo cp deploy/stylist.service /etc/systemd/system/ && sudo systemctl enable --now stylist
+# Service systemd : générer le fichier avec TON utilisateur et TON dossier (depuis le dossier du projet)
+sudo tee /etc/systemd/system/stylist.service >/dev/null <<EOF2
+[Unit]
+Description=Stylist (Next.js)
+After=network.target
+
+[Service]
+Type=simple
+User=$(whoami)
+WorkingDirectory=$(pwd)
+Environment=NODE_ENV=production
+ExecStart=$(command -v node) $(pwd)/node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+EOF2
+sudo systemctl daemon-reload && sudo systemctl enable --now stylist
 sudo tailscale serve --bg 3000
 ```
 
@@ -130,6 +148,15 @@ cd /opt/stylist && scripts/deploy.sh
 ```
 
 ## 6. Dépannage
+
+| `systemctl status stylist` indique | Cause |
+|---|---|
+| `status=217/USER` | l'utilisateur de `User=` n'existe pas |
+| `status=200/CHDIR` | `WorkingDirectory=` n'existe pas |
+| `status=203/EXEC` | chemin de `node` faux (Node installé via nvm ou fnm : utiliser `command -v node`) |
+| `EADDRINUSE` | un `npm start` manuel tourne encore sur le port 3000 : l'arrêter |
+| `Invalid environment` / SESSION_SECRET | `.env` incomplet (voir `.env.example`) |
+
 
 | Symptôme | Piste |
 |---|---|
