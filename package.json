@@ -18,7 +18,8 @@
     "ai:eval": "tsx --conditions=react-server scripts/ai-eval/run.ts",
     "postinstall": "prisma generate",
     "export": "tsx scripts/export.ts",
-    "restore": "tsx scripts/restore.ts"
+    "restore": "tsx scripts/restore.ts",
+    "ai:eval:init": "tsx --conditions=react-server scripts/ai-eval/init.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "^5.3.1",

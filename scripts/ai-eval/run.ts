@@ -11,6 +11,7 @@ import path from "node:path";
 import { OllamaProvider } from "../../src/modules/ai/ollama";
 import { storeImageForEval } from "./prepare";
 import { extractColors } from "../../src/modules/colors/extract";
+import { CATEGORIES, FITS, PATTERNS, SEASONS, SUBCATEGORIES, type Category } from "../../src/modules/garments/constants";
 
 type Truth = { category: string; subcategory: string; pattern: string; fit?: string | null; formality: number; seasons: string[] };
 
@@ -31,6 +32,27 @@ if (!fs.existsSync(truthFile)) {
 }
 
 const truth = JSON.parse(fs.readFileSync(truthFile, "utf8")) as Record<string, Truth>;
+// Validation du fichier de référence AVANT de solliciter le modèle : une faute de frappe fausserait tout le rapport.
+const problems: string[] = [];
+const onDisk = new Set(fs.readdirSync(dir));
+for (const [file, t] of Object.entries(truth)) {
+  const err = (m: string) => problems.push(`${file} : ${m}`);
+  if (!onDisk.has(file)) { err("photo introuvable dans le dossier"); continue; }
+  if (!(t.category in CATEGORIES)) { err(`catégorie invalide ou vide (« ${t.category} »). Valeurs : ${Object.keys(CATEGORIES).join(", ")}`); continue; }
+  if (!(t.subcategory in SUBCATEGORIES[t.category as Category])) err(`type invalide pour « ${t.category} » (« ${t.subcategory} »). Valeurs : ${Object.keys(SUBCATEGORIES[t.category as Category]).join(", ")}`);
+  if (!(t.pattern in PATTERNS)) err(`motif invalide (« ${t.pattern} »). Valeurs : ${Object.keys(PATTERNS).join(", ")}`);
+  if (t.fit != null && !(t.fit in FITS)) err(`coupe invalide (« ${t.fit} »). Valeurs : ${Object.keys(FITS).join(", ")}`);
+  if (!Number.isInteger(t.formality) || t.formality < 1 || t.formality > 5) err("formality doit être un entier de 1 à 5");
+  if (!Array.isArray(t.seasons) || t.seasons.length === 0 || t.seasons.some((x) => !(x in SEASONS))) err(`seasons doit contenir au moins une valeur parmi : ${Object.keys(SEASONS).join(", ")}`);
+}
+const untracked = [...onDisk].filter((f) => /\.(jpe?g|png|webp)$/i.test(f) && !(f in truth));
+if (untracked.length > 0) console.warn(`⚠ Photos sans entrée dans ground-truth.json (ignorées) : ${untracked.join(", ")}\n  Lance « npm run ai:eval:init » pour les ajouter.`);
+if (problems.length > 0) {
+  console.error(`\nground-truth.json contient ${problems.length} erreur(s) :\n- ${problems.join("\n- ")}`);
+  process.exit(1);
+}
+if (Object.keys(truth).length < 20) console.warn(`⚠ Seulement ${Object.keys(truth).length} photos : les pourcentages seront peu fiables (viser 25 à 30).`);
+
 const provider = new OllamaProvider({ url, model, timeoutMs: Number(process.env.AI_TIMEOUT_MS ?? 240_000) });
 
 const health = await provider.health();
@@ -61,7 +83,11 @@ for (const [file, t] of Object.entries(truth)) {
     const inter = result.seasons.filter((s) => t.seasons.includes(s)).length;
     const p = inter / result.seasons.length, r = inter / t.seasons.length;
     hits.seasonsF1 += p + r === 0 ? 0 : (2 * p * r) / (p + r);
-    console.log(`✓ ${file}  ${result.category}/${result.subcategory}  ${latencies.at(-1)} ms`);
+    const gaps = [
+      result.category !== t.category || result.subcategory !== t.subcategory ? `type ${t.category}/${t.subcategory}` : "",
+      result.pattern !== t.pattern ? `motif ${t.pattern}` : "",
+    ].filter(Boolean);
+    console.log(`${gaps.length ? "≈" : "✓"} ${file}  ${result.category}/${result.subcategory}/${result.pattern}  ${latencies.at(-1)} ms${gaps.length ? `   ≠ attendu : ${gaps.join(", ")}` : ""}`);
   } catch (e) {
     latencies.push(Date.now() - t0);
     console.log(`✗ ${file}  ${(e as Error).message.slice(0, 120)}`);
