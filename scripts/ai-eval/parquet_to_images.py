@@ -34,7 +34,22 @@ rows = []
 next_id = 1
 columns_seen = None
 
+def check_real_parquet(path: str) -> None:
+    """Détecte les « pointeurs Git LFS » (petits fichiers texte) obtenus en clonant un dépôt Hugging Face sans git-lfs."""
+    with open(path, "rb") as f:
+        head = f.read(200)
+    if head.startswith(b"version https://git-lfs"):
+        sys.exit(
+            f"{path} n'est pas un vrai fichier Parquet : c'est un pointeur Git LFS ({os.path.getsize(path)} octets).\n"
+            "Le dépôt a été cloné sans git-lfs. Télécharge les vrais fichiers (bouton de téléchargement sur le site, ou "
+            "`git lfs install && git lfs pull` dans le dépôt cloné)."
+        )
+    if head[:4] != b"PAR1":
+        sys.exit(f"{path} n'est pas un fichier Parquet (il devrait commencer par « PAR1 »).")
+
+
 for path in args.parquet:
+    check_real_parquet(path)
     pf = pq.ParquetFile(path)
     names = pf.schema_arrow.names
     columns_seen = names
