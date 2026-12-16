@@ -60,6 +60,8 @@ npm run ai:eval:public -- --csv <chemin>/styles.csv --images <chemin>/images --n
 npm run ai:eval -- --model qwen3-vl:4b --dir scripts/ai-eval/dataset-public
 ```
 
+Si le jeu est au format Parquet (copies Hugging Face), le convertir d'abord : `python3 -m pip install --user pyarrow` puis `python3 scripts/ai-eval/parquet_to_images.py --parquet <fichiers .parquet> --out ~/datasets/fashion-out`, et utiliser `~/datasets/fashion-out/styles.csv` et `~/datasets/fashion-out/images` ci-dessus.
+
 Seules la catégorie et le type de pièce sont notés (photos de catalogue : le motif, l'habillé et les saisons ne sont pas comparables). Ce tri ne remplace pas l'essai sur vos propres photos, qui reste le critère de décision. Vérifier la taille des images téléchargées (`file images/<id>.jpg`) : sous 300 px de haut, elles sont trop petites pour juger un modèle.
 
 ## 3. Installation de l'application
