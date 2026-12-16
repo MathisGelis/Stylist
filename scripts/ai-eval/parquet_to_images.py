@@ -55,16 +55,18 @@ for path in args.parquet:
     columns_seen = names
     lower = {n.lower(): n for n in names}
     type_col = lower.get("articletype")
+    sub_col = lower.get("subcategory")
     colour_col = lower.get("basecolour")
     image_col = lower.get("image") or next((n for n in names if "image" in n.lower() and "struct" in str(pf.schema_arrow.field(n).type)), None)
-    if not type_col or not image_col:
+    key_col = type_col or sub_col  # copies sans « articleType » : on se rabat sur la sous-catégorie (plus grossière)
+    if not key_col or not image_col:
         sys.exit(f"Colonnes attendues introuvables dans {path}. Colonnes présentes : {', '.join(names)}")
 
-    wanted = [c for c in (type_col, colour_col, image_col) if c]
+    wanted = [c for c in (type_col, sub_col, colour_col, image_col) if c]
     for batch in pf.iter_batches(batch_size=256, columns=wanted):
         data = batch.to_pydict()
         for i in range(batch.num_rows):
-            article = (data[type_col][i] or "").strip()
+            article = (data[key_col][i] or "").strip()
             img = data[image_col][i]
             raw = img.get("bytes") if isinstance(img, dict) else img
             if not article or not raw or counts.get(article, 0) >= args.per_type:
@@ -72,12 +74,17 @@ for path in args.parquet:
             counts[article] = counts.get(article, 0) + 1
             with open(os.path.join(images_dir, f"{next_id}.jpg"), "wb") as f:
                 f.write(raw)
-            rows.append((next_id, article, (data[colour_col][i] if colour_col else "") or ""))
+            rows.append((
+                next_id,
+                (data[type_col][i] if type_col else "") or "",
+                (data[sub_col][i] if sub_col else "") or "",
+                (data[colour_col][i] if colour_col else "") or "",
+            ))
             next_id += 1
 
 with open(os.path.join(args.out, "styles.csv"), "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)
-    w.writerow(["id", "articleType", "baseColour"])
+    w.writerow(["id", "articleType", "subCategory", "baseColour"])
     w.writerows(rows)
 
 print(f"{len(rows)} images exportées dans {images_dir} ({len(counts)} types d'articles).")

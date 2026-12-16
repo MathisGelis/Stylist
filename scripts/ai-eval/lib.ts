@@ -3,6 +3,8 @@ import { CATEGORIES, FITS, PATTERNS, SEASONS, SUBCATEGORIES, type Category } fro
 /** Vérité terrain d'une photo. Seuls `category` est obligatoire : un champ absent n'est simplement pas noté. */
 export type Truth = {
   category: string;
+  /** Autres catégories acceptées (ex. « Topwear » regroupe hauts et vestes). */
+  categoryAlso?: string[] | null;
   subcategory?: string | null;
   pattern?: string | null;
   fit?: string | null;
@@ -19,6 +21,7 @@ export function validateTruth(truth: Record<string, Truth>, onDisk: ReadonlySet<
     const err = (m: string) => problems.push(`${file} : ${m}`);
     if (!onDisk.has(file)) { err("photo introuvable dans le dossier"); continue; }
     if (!(t.category in CATEGORIES)) { err(`catégorie invalide ou vide (« ${t.category} »). Valeurs : ${Object.keys(CATEGORIES).join(", ")}`); continue; }
+    if (t.categoryAlso != null && t.categoryAlso.some((c) => !(c in CATEGORIES))) err("categoryAlso contient une catégorie invalide");
     if (t.subcategory != null && !(t.subcategory in SUBCATEGORIES[t.category as Category])) err(`type invalide pour « ${t.category} » (« ${t.subcategory} »). Valeurs : ${Object.keys(SUBCATEGORIES[t.category as Category]).join(", ")}`);
     if (t.pattern != null && !(t.pattern in PATTERNS)) err(`motif invalide (« ${t.pattern} »). Valeurs : ${Object.keys(PATTERNS).join(", ")}`);
     if (t.fit != null && !(t.fit in FITS)) err(`coupe invalide (« ${t.fit} »). Valeurs : ${Object.keys(FITS).join(", ")}`);
@@ -32,7 +35,7 @@ export type Outcome = { category: boolean; subcategory?: boolean; pattern?: bool
 
 /** Compare une prédiction à la vérité ; ne note que les champs renseignés dans la vérité. */
 export function scorePrediction(p: Predicted, t: Truth): Outcome {
-  const o: Outcome = { category: p.category === t.category };
+  const o: Outcome = { category: p.category === t.category || (t.categoryAlso ?? []).includes(p.category) };
   if (t.subcategory != null) o.subcategory = p.subcategory === t.subcategory;
   if (t.pattern != null) o.pattern = p.pattern === t.pattern;
   if (t.formality != null) o.formality = Math.abs(p.formality - t.formality) <= 1;

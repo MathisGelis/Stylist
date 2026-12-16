@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Tally, scorePrediction, validateTruth } from "./lib";
-import { ARTICLE_MAP, buildPublicSample, parseCsv } from "./public-lib";
+import { ARTICLE_MAP, SUBCATEGORY_MAP, buildPublicSample, parseCsv } from "./public-lib";
 
 describe("fichier de référence", () => {
   const disk = new Set(["a.jpg", "b.jpg"]);
@@ -83,8 +83,19 @@ describe("jeu public", () => {
     expect(() => buildPublicSample(parseCsv("a,b\n1,2"), { n: 3, imageExists: () => true })).toThrow(/styles\.csv/);
   });
 
+  it("sans articleType, se rabat sur la sous-catégorie (grossière) et accepte hauts ET vestes pour Topwear", () => {
+    const csv2 = parseCsv(["id,subCategory,gender", "1,Topwear,Men", "2,Topwear,Men", "3,Bottomwear,Men", "4,Shoes,Men", "5,Fragrance,Men"].join("\n"));
+    const s = buildPublicSample(csv2, { n: 10, imageExists: () => true });
+    expect(Object.keys(s.truth).sort()).toEqual(["1.jpg", "2.jpg", "3.jpg", "4.jpg"]);
+    expect(s.truth["1.jpg"]).toEqual({ category: "top", categoryAlso: ["outerwear"] });
+    expect(s.skipped.unmapped).toBe(1);
+    const pred = { category: "outerwear", subcategory: "coat", pattern: "solid", formality: 3, seasons: ["winter"] };
+    expect(scorePrediction(pred, s.truth["1.jpg"]!).category).toBe(true);
+    expect(scorePrediction({ ...pred, category: "shoes" }, s.truth["1.jpg"]!).category).toBe(false);
+  });
+
   it("toutes les entrées de la table de correspondance sont valides pour notre taxonomie", () => {
     const disk = new Set(["x.jpg"]);
-    for (const [type, m] of Object.entries(ARTICLE_MAP)) expect(validateTruth({ "x.jpg": m }, disk), type).toEqual([]);
+    for (const [type, m] of Object.entries({ ...ARTICLE_MAP, ...SUBCATEGORY_MAP })) expect(validateTruth({ "x.jpg": m }, disk), type).toEqual([]);
   });
 });

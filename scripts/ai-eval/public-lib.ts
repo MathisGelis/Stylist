@@ -23,7 +23,7 @@ export function parseCsv(text: string): string[][] {
   return rows;
 }
 
-type Mapped = { category: string; subcategory?: string };
+type Mapped = { category: string; subcategory?: string; categoryAlso?: string[] };
 
 /**
  * Types d'articles du jeu « Fashion Product Images » → nos catégories. Les types ambigus (ex. « Casual Shoes »)
@@ -46,6 +46,18 @@ export const ARTICLE_MAP: Record<string, Mapped> = {
   Caps: { category: "accessory", subcategory: "hat" },
 };
 
+/**
+ * Copies sans « articleType » : seule la sous-catégorie (plus grossière) existe. « Topwear » regroupe hauts et vestes :
+ * on accepte donc les deux, plutôt que de compter une erreur à tort.
+ */
+export const SUBCATEGORY_MAP: Record<string, Mapped> = {
+  Topwear: { category: "top", categoryAlso: ["outerwear"] }, Bottomwear: { category: "bottom" }, Dress: { category: "dress" },
+  Shoes: { category: "shoes" }, Sandal: { category: "shoes", subcategory: "sandals" }, "Flip Flops": { category: "shoes", subcategory: "sandals" },
+  Bags: { category: "accessory", subcategory: "bag" }, Watches: { category: "accessory", subcategory: "watch" }, Belts: { category: "accessory", subcategory: "belt" },
+  Scarves: { category: "accessory", subcategory: "scarf" }, Eyewear: { category: "accessory", subcategory: "sunglasses" },
+  Ties: { category: "accessory", subcategory: "tie" }, Headwear: { category: "accessory", subcategory: "hat" },
+};
+
 /** Générateur pseudo-aléatoire déterministe : le même échantillon se reproduit d'une exécution à l'autre. */
 export function seeded(seed: number) {
   let s = seed >>> 0;
@@ -60,18 +72,19 @@ export type PublicSample = { truth: Record<string, Truth>; skipped: { unmapped: 
  */
 export function buildPublicSample(rows: string[][], opts: { n: number; seed?: number; imageExists: (file: string) => boolean }): PublicSample {
   const header = rows[0]?.map((h) => h.trim()) ?? [];
-  const idCol = header.indexOf("id"), typeCol = header.indexOf("articleType");
-  if (idCol < 0 || typeCol < 0) throw new Error("Colonnes « id » et « articleType » introuvables : ce n'est pas le fichier styles.csv attendu.");
+  const idCol = header.indexOf("id"), typeCol = header.indexOf("articleType"), subCol = header.indexOf("subCategory");
+  if (idCol < 0 || (typeCol < 0 && subCol < 0)) throw new Error("Colonnes « id » et « articleType » (ou « subCategory ») introuvables : ce n'est pas le fichier styles.csv attendu.");
 
   const skipped = { unmapped: 0, missingImage: 0 };
   const groups = new Map<string, { file: string; mapped: Mapped }[]>();
   for (const r of rows.slice(1)) {
     if (r.length < header.length) continue; // ligne tronquée
-    const mapped = ARTICLE_MAP[r[typeCol]!.trim()];
+    const byType = typeCol >= 0 ? ARTICLE_MAP[r[typeCol]!.trim()] : undefined;
+    const mapped = byType ?? (subCol >= 0 ? SUBCATEGORY_MAP[r[subCol]!.trim()] : undefined);
     if (!mapped) { skipped.unmapped++; continue; }
     const file = `${r[idCol]!.trim()}.jpg`;
     if (!opts.imageExists(file)) { skipped.missingImage++; continue; }
-    const key = `${mapped.category}/${mapped.subcategory ?? "*"}`;
+    const key = `${mapped.category}/${mapped.subcategory ?? "*"}${mapped.categoryAlso ? "+" : ""}`;
     groups.set(key, [...(groups.get(key) ?? []), { file, mapped }]);
   }
 
@@ -89,7 +102,8 @@ export function buildPublicSample(rows: string[][], opts: { n: number; seed?: nu
     for (const p of pools) {
       const item = p.list[round];
       if (!item || picked >= opts.n) continue;
-      truth[item.file] = item.mapped.subcategory ? { category: item.mapped.category, subcategory: item.mapped.subcategory } : { category: item.mapped.category };
+      const m = item.mapped;
+      truth[item.file] = { category: m.category, ...(m.subcategory ? { subcategory: m.subcategory } : {}), ...(m.categoryAlso ? { categoryAlso: m.categoryAlso } : {}) };
       perGroup[p.key] = (perGroup[p.key] ?? 0) + 1;
       picked++;
     }
